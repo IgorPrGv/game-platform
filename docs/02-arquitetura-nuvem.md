@@ -43,7 +43,7 @@ Uma loja-vitrine de jogos. **Desenvolvedores** publicam jogos autorais (um arqui
 
 ### 1.4 Premissas de ambiente
 
-- O desenho considera o caso mais restrito: **AWS Academy Learner Lab** (um único papel pré-criado, credenciais temporárias, instâncias que podem ser paradas ao fim da sessão, orçamento limitado, regiões us-east-1 e us-west-2).
+- Conta própria no plano gratuito, em us-east-1, com crédito limitado e cotas baixas (5 vCPUs de EC2 e 10 execuções simultâneas do Lambda). Resultados em [Validações no ambiente](validations.md).
 - Com conta própria, aplicam-se os papéis por componente descritos na seção 4.3.
 - Itens que dependem do ambiente real estão na seção 10.
 
@@ -91,7 +91,7 @@ O navegador também envia e baixa arquivos direto do S3, por URLs assinadas pela
 | EC2 MongoDB                    | Banco do domínio                                                      | `t3.small`; sub-rede privada; IP privado fixo; disco de 20 GB; contêiner com autenticação |
 | SQS `moderation-results` e DLQ | Resultado do processamento de imagem, da Lambda para a API            | Fila padrão; 3 recebimentos e DLQ; visibilidade 60 s                                      |
 | Lambda `media-processing`      | Valida a imagem, remove metadados, gera miniatura; moderação opcional | Fora da VPC; `nodejs24.x`; 512 MB; 30 s; DLQ própria                                      |
-| Lambda `offers-ingest`         | Busca ofertas na CheapShark                                           | Fora da VPC; `nodejs24.x`; 256 MB; 60 s; concorrência reservada 1                         |
+| Lambda `offers-ingest`         | Busca ofertas na CheapShark                                           | Fora da VPC; `nodejs24.x`; 256 MB; 60 s                                                   |
 | EventBridge                    | Agenda a Lambda de ofertas                                            | `rate(6 hours)`                                                                           |
 | DynamoDB `offers`              | Ofertas que a API lê                                                  | Sob demanda; TTL de 24 h; índice por feed e nota                                          |
 | SSM Parameter Store            | Segredos e configuração                                               | `SecureString`                                                                            |
@@ -138,7 +138,7 @@ Build estático do front. Privado, lido apenas pelo CloudFront por OAC.
 
 - Instância única `t3.small` em sub-rede pública, com Elastic IP; NestJS em contêiner Docker.
 - A imagem é construída de `api/Dockerfile`, publicada no ECR e executada pelo `user-data`. A atualização é a troca do contêiner por SSM.
-- As credenciais temporárias do Learner Lab exigem novo login no ECR a cada sessão.
+- O token do ECR expira: a implantação faz novo login antes de publicar.
 - A API não tem estado local. Segredos e configuração vêm do SSM, lidos na partida pela identidade da instância.
 - Endpoint de saúde: `GET /api/health`.
 
@@ -153,7 +153,7 @@ Build estático do front. Privado, lido apenas pelo CloudFront por OAC.
 
 **`media-processing`**: acionada pelo evento de objeto criado em `quarantine/`. Valida a imagem, remove metadados, gera miniatura, grava em `media/`, apaga a quarentena e envia o resultado ao SQS. Moderação com Rekognition é passo opcional, desligado por padrão. Falhas esgotadas vão à DLQ própria da Lambda. Biblioteca de imagem: `sharp`, empacotada para linux-x64 (glibc).
 
-**`offers-ingest`**: disparada pelo EventBridge a cada 6 horas (ou manualmente). Detalhes do fluxo na seção 3.3. Concorrência reservada 1.
+**`offers-ingest`**: disparada pelo EventBridge a cada 6 horas (ou manualmente). Detalhes do fluxo na seção 3.3.
 
 **SQS `moderation-results`**: fila padrão com DLQ após 3 recebimentos e visibilidade de 60 s. Transporta o resultado do processamento de imagem da Lambda para a API.
 
@@ -272,7 +272,7 @@ Imagens em `media/` são servidas pelo CloudFront (`/media/*`, cache ligado, ori
 
 ### 4.1 Rede
 
-Região **us-east-1** (ou us-west-2, se o ambiente exigir). VPC `10.0.0.0/16`.
+Região **us-east-1**. VPC `10.0.0.0/16`.
 
 | Sub-rede    | CIDR         | AZ  | Uso                                                              |
 | ----------- | ------------ | --- | ---------------------------------------------------------------- |
@@ -303,8 +303,6 @@ Desenho por componente (aplicado em conta própria):
 | `lambda-processing` | S3 (`Get`, `Delete` em `quarantine/*`; `Put` em `media/*`), SQS (`SendMessage`), logs; Rekognition só com a moderação ligada                                                    |
 | `mongo-instance`    | S3 (`Put` em `backups/mongo/*`), SSM, logs                                                                                                                                      |
 
-No Learner Lab não é possível criar papéis: todos os componentes usam o papel pré-criado (`LabRole`), por uma variável da IaC, e as políticas acima permanecem como referência.
-
 Segredos ficam no SSM Parameter Store (`SecureString`), lidos na partida pela identidade da instância: segredo de assinatura do token, senha do Mongo e cabeçalho secreto da origem. Nunca no repositório.
 
 ### 4.4 Dados e acesso
@@ -331,11 +329,11 @@ Terraform na pasta `infra/`, com estado local, em módulos por ordem de dependê
 | 6   | `observability` | Painel, alarmes, SNS                                        |
 
 - O módulo `serverless` (com o bucket, o DynamoDB e o EventBridge) é independente do resto e pode ir ao ar primeiro: passa a guardar o arquivo bruto das ofertas desde o início.
-- No Learner Lab, os recursos apontam para o papel existente. O OpenTofu, fork compatível do Terraform, pode substituí-lo sem alterar o código da infraestrutura.
+- O OpenTofu, fork compatível do Terraform, pode substituí-lo sem alterar o código da infraestrutura.
 - **Front:** `npm run build`, envio ao bucket `site` e invalidação do cache do CloudFront.
 - **API:** imagem construída, publicada no ECR e executada nas instâncias; atualização por SSM.
 - **Lambdas:** pacote `.zip` por função, empacotado com esbuild.
-- No Learner Lab, as credenciais expiram a cada sessão: o CI executa lint, testes e build; o deploy é executado a partir de uma máquina com credenciais válidas.
+- As credenciais da implantação são temporárias: o CI executa lint, testes e build; o deploy é executado a partir de uma máquina com credenciais válidas.
 
 ### 5.2 Recuperação e disponibilidade
 
@@ -407,7 +405,7 @@ As decisões sobre código (camadas, validação, autenticação, convenções d
 | DA-07  | MongoDB em contêiner com autenticação, em EC2 de sub-rede privada, IP privado fixo, disco EBS, NAT temporário na instalação, backup noturno para o S3 e restauração testada                                          | O enunciado pede uma VM com SGBD; custo baixo. Instância única, sem réplicas nem transações multi-documento                                                                                                                                                                                                                                        | Conjunto de réplicas de 3 nós (triplica custo e trabalho); serviço gerenciado (fora do enunciado e do ambiente); AMI pronta criada em sub-rede pública (se o NAT não estiver disponível)                          |
 | DA-08  | Segredos em `SecureString` no SSM, lidos na partida pela identidade da instância                                                                                                                                     | Sem custo adicional e sem segredo em imagem ou repositório                                                                                                                                                                                                                                                                                         | Secrets Manager (cobra por segredo, com rotação não utilizada; plano B)                                                                                                                                           |
 | DA-09  | Terraform com módulos por camada e estado local                                                                                                                                                                      | Referência de mercado e fácil de revisar                                                                                                                                                                                                                                                                                                           | CloudFormation (nativo e sem estado local, porém mais verboso); OpenTofu é substituto compatível                                                                                                                  |
-| DA-10  | Um papel por componente na IaC, com variável que aponta todos para o papel pré-criado quando o ambiente não permite criar papéis                                                                                     | Menor privilégio documentado e aplicável sem reescrever                                                                                                                                                                                                                                                                                            | Um papel amplo único sem documentar o desenho ideal                                                                                                                                                               |
+| DA-10  | Um papel por componente na IaC                                                                                                                                                                                       | Menor privilégio documentado e aplicável sem reescrever                                                                                                                                                                                                                                                                                            | Um papel amplo único sem documentar o desenho ideal                                                                                                                                                               |
 | DA-11  | Observabilidade mínima obrigatória: logs JSON no CloudWatch, painel e alarmes com e-mail                                                                                                                             | Operar e demonstrar exige visibilidade; o Mongo não envia logs ao CloudWatch                                                                                                                                                                                                                                                                       | Pilha própria (Prometheus e Grafana): custo de operação sem ganho                                                                                                                                                 |
 | DA-12  | API em EC2 única com Elastic IP e recuperação operacional; ALB com Auto Scaling como evolução                                                                                                                        | O ALB não é requisito, custa por hora e acrescenta peças; o ambiente pode parar as instâncias. Evolução contida: origem do CloudFront vira o ALB, script de partida vira launch template, Elastic IP é liberado; Mongo, Lambdas, S3 e front não mudam. Viabilizam-na a API sem estado, `/health`, `public-b` e o script independente do Elastic IP | Auto Scaling de 1 instância reassociando o Elastic IP (contorno incomum e incerto); ALB desde o início (custo e esforço no caminho crítico); ALB sem Auto Scaling (paga sem elasticidade)                         |
 | DA-13  | Envio por POST assinado (impõe tipo e tamanho máximo) e download por URL de leitura de 5 minutos; a API registra o envio como pendente e recebe o resultado                                                          | A API não carrega bytes de arquivos e os buckets são privados. Custos: fluxo em dois passos, estado pendente, limpeza de abandonados, CORS no bucket                                                                                                                                                                                               | Envio pela API com arquivo em memória; bucket público; PUT assinado (não impõe tamanho máximo)                                                                                                                    |
@@ -426,7 +424,6 @@ Escolhas conscientes para este escopo. Em um projeto maior, o tratamento seria o
 | API em instância única, recuperada pelo reinício automático e pelo script de ligar | ALB com Auto Scaling e várias instâncias em AZs distintas |
 | API em sub-rede pública, protegida por cabeçalho secreto                           | Sub-rede privada com NAT ou endpoints de interface        |
 | CloudFront para API em HTTP                                                        | Domínio próprio, certificado e HTTPS até a origem         |
-| Papel único no Learner Lab                                                         | Um papel por componente (seção 4.3)                       |
 | Sem varredura de malware nos builds; moderação só de imagem e opcional             | Antivírus e moderação de texto                            |
 | Uma região, sem recuperação de desastre                                            | Réplica entre regiões                                     |
 | Logs do Mongo ficam na instância, sem envio ao CloudWatch                          | Saída controlada da sub-rede privada para o CloudWatch    |
@@ -445,23 +442,23 @@ Escolhas conscientes para este escopo. Em um projeto maior, o tratamento seria o
 
 Dependem do ambiente AWS real e são executadas antes de escrever código, com um recurso de cada tipo. Cada item tem uma contingência.
 
-| #   | Verificar                                                                                 | Se falhar                      |
-| --- | ----------------------------------------------------------------------------------------- | ------------------------------ |
-| 1   | EC2 com o perfil de instância e acesso por SSM                                            | SSH com a chave do laboratório |
-| 2   | Bucket com OAC, CloudFront e função de visualização                                       | Roteamento por hash no front   |
-| 3   | O CloudFront aceita o DNS do Elastic IP como origem HTTP na porta 80                      | Rever a origem                 |
-| 4   | O Elastic IP mantém o endereço após parar e iniciar a instância                           | Rever o roteiro de ligar       |
-| 5   | Lambda com o papel do ambiente e gatilho do S3 (Rekognition só se a moderação for ligada) | Contingência da DA-05          |
-| 6   | SQS com DLQ                                                                               | Sem contingência               |
-| 7   | DynamoDB com índice e TTL                                                                 | Sem contingência               |
-| 8   | EventBridge `rate(6 hours)`                                                               | Sem contingência               |
-| 9   | SNS com e-mail confirmado                                                                 | Alarmes só no painel           |
-| 10  | NAT temporário e endpoint de gateway do S3                                                | Mongo em AMI pronta            |
-| 11  | ECR: `push` e `pull`                                                                      | Artefato no S3                 |
-| 12  | SSM `SecureString`                                                                        | Secrets Manager                |
-| 13  | Região disponível (us-east-1 ou us-west-2)                                                | Ajustar                        |
-| 14  | Biblioteca de imagem (`sharp`) empacotada para a Lambda                                   | Biblioteca em JavaScript puro  |
-| 15  | O CloudFront repassa o cookie de sessão para `/api/*` e a API o recebe                    | Rever a política de origem     |
+| #   | Verificar                                                                                 | Se falhar                     |
+| --- | ----------------------------------------------------------------------------------------- | ----------------------------- |
+| 1   | EC2 com o perfil de instância e acesso por SSM                                            | SSH com chave                 |
+| 2   | Bucket com OAC, CloudFront e função de visualização                                       | Roteamento por hash no front  |
+| 3   | O CloudFront aceita o DNS do Elastic IP como origem HTTP na porta 80                      | Rever a origem                |
+| 4   | O Elastic IP mantém o endereço após parar e iniciar a instância                           | Rever o roteiro de ligar      |
+| 5   | Lambda com o papel do ambiente e gatilho do S3 (Rekognition só se a moderação for ligada) | Contingência da DA-05         |
+| 6   | SQS com DLQ                                                                               | Sem contingência              |
+| 7   | DynamoDB com índice e TTL                                                                 | Sem contingência              |
+| 8   | EventBridge `rate(6 hours)`                                                               | Sem contingência              |
+| 9   | SNS com e-mail confirmado                                                                 | Alarmes só no painel          |
+| 10  | NAT temporário e endpoint de gateway do S3                                                | Mongo em AMI pronta           |
+| 11  | ECR: `push` e `pull`                                                                      | Artefato no S3                |
+| 12  | SSM `SecureString`                                                                        | Secrets Manager               |
+| 13  | Região disponível (us-east-1)                                                             | Ajustar                       |
+| 14  | Biblioteca de imagem (`sharp`) empacotada para a Lambda                                   | Biblioteca em JavaScript puro |
+| 15  | O CloudFront repassa o cookie de sessão para `/api/*` e a API o recebe                    | Rever a política de origem    |
 
 Verificações adicionais:
 
