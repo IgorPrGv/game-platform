@@ -26,4 +26,15 @@ jobs:
       - name: Títulos dos commits do PR
         if: github.event_name == 'pull_request'
         run: npx commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}"
-  # Os jobs de api, web, functions e infra entram com as suas pastas (T05, T03 completo).
+  infra:
+    name: Terraform
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+      - run: terraform -chdir=infra fmt -check -recursive
+      - run: terraform -chdir=infra init -backend=false
+      - run: terraform -chdir=infra validate
+  # Os jobs de api, web e functions entram com as suas pastas (T05, T03 completo).
