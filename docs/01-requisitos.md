@@ -62,7 +62,7 @@ Rafael (Jogador) acha o jogo no catálogo da comunidade, adiciona à biblioteca,
 ### 1.6 Convenções
 
 - Nos requisitos funcionais que citam "aprovada", "rejeitada" ou "moderação", o fluxo é o de processamento automático de imagem (RF-MID-01). A moderação por Rekognition é opcional e fica desligada por padrão.
-- "Depende do ambiente" marca requisito cujo detalhe muda conforme o acesso AWS (Learner Lab com `LabRole` ou conta própria).
+- "Depende do ambiente" marca requisito cujo detalhe muda conforme o acesso AWS (cotas e permissões da conta).
 - Valores marcados "calibrar" são ponto de partida, ajustáveis após medição.
 - "A definir" marca um detalhe de um requisito ainda sem valor fechado.
 
@@ -185,18 +185,18 @@ A API roda em uma única instância; RNF-CONF-06 a RNF-CONF-09 reduzem o impacto
 
 ### 3.3 Segurança (SEG)
 
-| ID         | Requisito                                                                                                                | Como verificar                              |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| RNF-SEG-01 | Senhas com hash forte (argon2id ou bcrypt); nunca em log                                                                 | Revisão e teste                             |
-| RNF-SEG-02 | Token de acesso curto (até 1 h); segredo de assinatura fora do código e do repositório                                   | Varredura de segredos no CI                 |
-| RNF-SEG-03 | Credenciais AWS por papel da instância; nenhuma chave em variável de ambiente ou código. Depende do ambiente (`LabRole`) | Inspeção da EC2 e das Lambdas               |
-| RNF-SEG-04 | Buckets privados; leitura pública apenas da mídia aprovada, via CloudFront                                               | Tentar acessar objeto da quarentena: negado |
-| RNF-SEG-05 | Tipo e tamanho dos envios impostos na URL assinada (POST) e revalidados no servidor                                      | Enviar `.exe` ou 20 MB de imagem: recusado  |
-| RNF-SEG-06 | MongoDB sem acesso público, com autenticação; cadeia de Security Groups CloudFront, ALB (se existir), API, Mongo         | Teste de conexão externa falha              |
-| RNF-SEG-07 | Toda entrada validada por esquema; um formato de erro único, sem vazar detalhes internos                                 | Teste de contrato dos erros                 |
-| RNF-SEG-08 | Limite de tentativas em cadastro e login                                                                                 | 20 tentativas em 1 min: bloqueio temporário |
-| RNF-SEG-09 | Autorização por posse: só o dono edita ou exclui; Dev só gere os próprios jogos; download só com o jogo na biblioteca    | Testes por perfil                           |
-| RNF-SEG-10 | HTTPS ao usuário (CloudFront); site e API na mesma origem, sem CORS aberto                                               | Verificação de cabeçalhos                   |
+| ID         | Requisito                                                                                                             | Como verificar                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| RNF-SEG-01 | Senhas com hash forte (argon2id ou bcrypt); nunca em log                                                              | Revisão e teste                             |
+| RNF-SEG-02 | Token de acesso curto (até 1 h); segredo de assinatura fora do código e do repositório                                | Varredura de segredos no CI                 |
+| RNF-SEG-03 | Credenciais AWS por papel da instância; nenhuma chave em variável de ambiente ou código.                              | Inspeção da EC2 e das Lambdas               |
+| RNF-SEG-04 | Buckets privados; leitura pública apenas da mídia aprovada, via CloudFront                                            | Tentar acessar objeto da quarentena: negado |
+| RNF-SEG-05 | Tipo e tamanho dos envios impostos na URL assinada (POST) e revalidados no servidor                                   | Enviar `.exe` ou 20 MB de imagem: recusado  |
+| RNF-SEG-06 | MongoDB sem acesso público, com autenticação; cadeia de Security Groups CloudFront, ALB (se existir), API, Mongo      | Teste de conexão externa falha              |
+| RNF-SEG-07 | Toda entrada validada por esquema; um formato de erro único, sem vazar detalhes internos                              | Teste de contrato dos erros                 |
+| RNF-SEG-08 | Limite de tentativas em cadastro e login                                                                              | 20 tentativas em 1 min: bloqueio temporário |
+| RNF-SEG-09 | Autorização por posse: só o dono edita ou exclui; Dev só gere os próprios jogos; download só com o jogo na biblioteca | Testes por perfil                           |
+| RNF-SEG-10 | HTTPS ao usuário (CloudFront); site e API na mesma origem, sem CORS aberto                                            | Verificação de cabeçalhos                   |
 
 ### 3.4 Observabilidade (OBS)
 
@@ -219,13 +219,13 @@ A API roda em uma única instância; RNF-CONF-06 a RNF-CONF-09 reduzem o impacto
 
 ### 3.6 Operação e entrega (OPE)
 
-| ID         | Requisito                                                                                                                                                      | Como verificar             |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| RNF-OPE-01 | Infraestrutura reproduzível por IaC (rede, EC2, ALB se houver, S3, CloudFront, Lambdas, filas, tabelas, alarmes). Depende do ambiente (ferramenta e `LabRole`) | Destruir e recriar         |
-| RNF-OPE-02 | Ambiente local com um comando (Mongo e emuladores AWS em contêineres)                                                                                          | Clonar e subir             |
-| RNF-OPE-03 | Deploy do front: build estático para o S3 com invalidação de cache; deploy da API na EC2 por procedimento documentado (forma de automação a definir)           | Passo a passo reproduzível |
-| RNF-OPE-04 | Custo sob controle: instâncias pequenas; EC2 (e ALB, se existir) desligados ou destruídos fora de ensaios e demonstração. Depende do ambiente                  | Checagem do faturamento    |
-| RNF-OPE-05 | Existe um script de ligar o ambiente (Mongo primeiro, depois a API, espera e verificação de `/health`) e um roteiro curto de recuperação. Prioridade P2        | Executar o script do zero  |
+| ID         | Requisito                                                                                                                                               | Como verificar             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| RNF-OPE-01 | Infraestrutura reproduzível por IaC (rede, EC2, ALB se houver, S3, CloudFront, Lambdas, filas, tabelas, alarmes).                                       | Destruir e recriar         |
+| RNF-OPE-02 | Ambiente local com um comando (Mongo e emuladores AWS em contêineres)                                                                                   | Clonar e subir             |
+| RNF-OPE-03 | Deploy do front: build estático para o S3 com invalidação de cache; deploy da API na EC2 por procedimento documentado (forma de automação a definir)    | Passo a passo reproduzível |
+| RNF-OPE-04 | Custo sob controle: instâncias pequenas; EC2 (e ALB, se existir) desligados ou destruídos fora de ensaios e demonstração. Depende do ambiente           | Checagem do faturamento    |
+| RNF-OPE-05 | Existe um script de ligar o ambiente (Mongo primeiro, depois a API, espera e verificação de `/health`) e um roteiro curto de recuperação. Prioridade P2 | Executar o script do zero  |
 
 ### 3.7 Usabilidade, acessibilidade e privacidade (USA, PRI)
 
@@ -252,8 +252,8 @@ A API roda em uma única instância; RNF-CONF-06 a RNF-CONF-09 reduzem o impacto
 | REST-10 | Fonte externa de ofertas: CheapShark                                                                            |
 | REST-11 | Sem jogo jogável: o arquivo é de demonstração                                                                   |
 | REST-12 | CloudFront entre o usuário e a API; o ALB é extra (P3)                                                          |
-| REST-13 | Região us-east-1. Depende do ambiente (o Learner Lab permite us-east-1 e us-west-2)                             |
-| REST-14 | Ambiente AWS não confirmado: projetar para o caso mais restrito (`LabRole`, credenciais temporárias)            |
+| REST-13 | Região us-east-1.                                                                                               |
+| REST-14 | Conta própria no plano gratuito: um papel IAM por componente, credenciais temporárias e cotas baixas            |
 | REST-15 | Código preparado para crescer: papéis aditivos, envio genérico por finalidade, itens `{kind, id}`               |
 | REST-16 | Documentação no repositório; legado somente leitura; comentários de código em inglês                            |
 

@@ -10,6 +10,7 @@ Documentação técnica da Plataforma Distribuída de Jogos.
 | [Contratos e dados](04-contratos-e-dados.md)          | Convenções da API, erros, modelo de dados, rotas, envio de arquivos, mensagens e estados    |
 | [Plano de construção](05-plano-de-construcao.md)      | Fatias, tarefas, responsáveis, estimativas, branches e PRs                                  |
 | [Como contribuir](06-como-contribuir.md)              | Fluxo de Git, commits, Pull Requests                                                        |
+| [Validações no ambiente](validations.md)              | Verificações na AWS, resultados e restrições                                                |
 
 ## Por onde começar
 
