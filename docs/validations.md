@@ -27,7 +27,7 @@ Resultado das verificações da seção 10 da [Arquitetura de nuvem](02-arquitet
 | 6   | SQS com DLQ                                         | Passou    | A mensagem vai à DLQ depois de 3 recebimentos                             |
 | 7   | DynamoDB com índice e TTL                           | Passou    | Consulta pelo índice `feed-rating`                                        |
 | 8   | EventBridge                                         | Passou    | O agendamento executa a função; `rate(6 hours)` aceito                    |
-| 9   | SNS com e-mail confirmado                           | Pendente  | A assinatura foi criada; falta confirmar o e-mail                         |
+| 9   | SNS com e-mail confirmado                           | Passou    | Assinatura confirmada e mensagem publicada                                |
 | 10  | NAT temporário e endpoint de gateway do S3          | Passou    | Sem o NAT, a sub-rede privada fica sem internet e continua acessando o S3 |
 | 11  | ECR: `push` e `pull`                                | Passou    | Ver ressalva abaixo                                                       |
 | 12  | SSM `SecureString`                                  | Passou    | Lido pela instância com o perfil                                          |
