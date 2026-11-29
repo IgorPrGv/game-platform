@@ -317,16 +317,16 @@ Segredos ficam no SSM Parameter Store (`SecureString`), lidos na partida pela id
 
 ### 5.1 Terraform
 
-Terraform na pasta `infra/`, com estado local, em módulos por ordem de dependência:
+Terraform na pasta `infra/`, com estado local, em módulos por ordem de dependência. Quem mantém o estado executa o `apply` e o `destroy` (ver `infra/README.md`):
 
-| #   | Módulo          | Cria                                                        |
-| --- | --------------- | ----------------------------------------------------------- |
-| 1   | `network`       | VPC, sub-redes, rotas, endpoints, SGs                       |
-| 2   | `data`          | Buckets, DynamoDB, filas e DLQs, parâmetros SSM, Elastic IP |
-| 3   | `serverless`    | Lambdas, gatilho do S3, EventBridge                         |
-| 4   | `compute`       | EC2 da API (com o script de partida) e EC2 do Mongo         |
-| 5   | `edge`          | CloudFront, função de visualização, OAC                     |
-| 6   | `observability` | Painel, alarmes, SNS                                        |
+| #   | Módulo          | Cria                                                       |
+| --- | --------------- | ---------------------------------------------------------- |
+| 1   | `network`       | VPC, sub-redes, rotas, endpoints, SGs                      |
+| 2   | `data`          | Buckets, DynamoDB, filas, SSM, repositório ECR, Elastic IP |
+| 3   | `serverless`    | Lambdas, gatilho do S3, EventBridge                        |
+| 4   | `compute`       | EC2 da API (com o script de partida) e EC2 do Mongo        |
+| 5   | `edge`          | CloudFront, função de visualização, OAC                    |
+| 6   | `observability` | Painel, alarmes, SNS                                       |
 
 - O módulo `serverless` (com o bucket, o DynamoDB e o EventBridge) é independente do resto e pode ir ao ar primeiro: passa a guardar o arquivo bruto das ofertas desde o início.
 - O OpenTofu, fork compatível do Terraform, pode substituí-lo sem alterar o código da infraestrutura.
