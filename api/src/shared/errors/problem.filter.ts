@@ -9,6 +9,7 @@ const domainStatus = {
   Forbidden: 403,
   Unauthorized: 401,
   Invalid: 400,
+  Unavailable: 503,
 };
 
 const problems: Record<number, [code: string, title: string, detail: string]> = {
@@ -18,6 +19,7 @@ const problems: Record<number, [code: string, title: string, detail: string]> = 
   404: ['not_found', 'Not found', 'Recurso não encontrado.'],
   409: ['invalid_state', 'Conflict', 'Operação incompatível com o estado atual.'],
   429: ['rate_limited', 'Too many requests', 'Limite de requisições excedido.'],
+  503: ['offers_unavailable', 'Service unavailable', 'O feed de ofertas está indisponível.'],
   501: ['not_implemented', 'Not implemented', 'Esta rota ainda não foi implementada.'],
   500: ['internal_error', 'Internal server error', 'Ocorreu um erro interno.'],
 };

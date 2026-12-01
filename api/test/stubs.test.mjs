@@ -28,7 +28,6 @@ test('T06 stubs validate requests and respond with the documented problem format
       return problem;
     }
 
-    assert.equal((await request('/offers?page=2&pageSize=10')).status, 501);
     assert.equal((await request('/offers?pageSize=51')).code, 'validation_failed');
     assert.equal((await request('/offers?extra=true')).status, 400);
     assert.equal((await request('/items/invalid/summary')).status, 400);
