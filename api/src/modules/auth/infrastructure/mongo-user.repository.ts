@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { mongo, Schema, type Model } from 'mongoose';
 import { DomainError } from '../../../shared/errors/domain-error.js';
 import { MongoConnection } from '../../../shared/mongo/mongo.module.js';
-import { UserRepository, type NewUser, type User } from '../domain/user.js';
+import { UserRepository, type NewUser, type ProfileChanges, type User } from '../domain/user.js';
 
 interface UserRecord extends NewUser {
   bio: string;
@@ -30,6 +30,7 @@ function toUser(record: UserRecord & { _id: mongo.ObjectId }): User {
     displayName: record.displayName,
     roles: record.roles,
     passwordHash: record.passwordHash,
+    avatarMediaId: record.avatarMediaId?.toHexString(),
   };
 }
 
@@ -63,6 +64,23 @@ export class MongoUserRepository implements UserRepository {
     if (!/^[a-f\d]{24}$/i.test(id)) return null;
     const model = await this.model();
     const record = await model.findById(id).lean().exec();
+    return record ? toUser(record) : null;
+  }
+
+  async updateProfile(id: string, changes: ProfileChanges) {
+    const model = await this.model();
+    const { avatarMediaId, ...profile } = changes;
+    const record = await model
+      .findByIdAndUpdate(
+        id,
+        {
+          $set: { ...profile, ...(avatarMediaId && { avatarMediaId }) },
+          ...(avatarMediaId === null && { $unset: { avatarMediaId: 1 } }),
+        },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
     return record ? toUser(record) : null;
   }
 

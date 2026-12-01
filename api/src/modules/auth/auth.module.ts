@@ -7,6 +7,7 @@ import type { Request } from 'express';
 import { SESSION_SECONDS, SessionTokens } from '../../shared/auth/session-tokens.js';
 import { apiConfig } from '../../shared/config/environment.js';
 import { MongoModule } from '../../shared/mongo/mongo.module.js';
+import { MediaModule } from '../media/media.module.js';
 import { AuthService } from './application/auth.service.js';
 import { PasswordHasher, UserRepository } from './domain/user.js';
 import { ArgonPasswordHasher } from './infrastructure/argon-password.hasher.js';
@@ -24,6 +25,7 @@ function viewerIp(header: string | undefined) {
 @Module({
   imports: [
     MongoModule,
+    MediaModule,
     JwtModule.registerAsync({
       inject: [apiConfig.KEY],
       useFactory: (config: ConfigType<typeof apiConfig>) => ({
@@ -54,6 +56,6 @@ function viewerIp(header: string | undefined) {
     { provide: UserRepository, useClass: MongoUserRepository },
     { provide: PasswordHasher, useClass: ArgonPasswordHasher },
   ],
-  exports: [SessionTokens],
+  exports: [SessionTokens, AuthService],
 })
 export class AuthModule {}

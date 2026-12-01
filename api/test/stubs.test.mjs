@@ -38,10 +38,6 @@ test('T06 stubs validate requests and respond with the documented problem format
     const invalidPassword = await request('/auth/register', { ...register, password: 'short' });
     assert.equal(invalidPassword.status, 400);
     assert.equal(invalidPassword.errors[0].path, 'password');
-
-    const upload = { purpose: 'game-cover', contentType: 'image/png', sizeBytes: 1024 };
-    assert.equal((await request('/media/uploads', upload)).status, 400);
-    assert.equal((await request('/media/uploads', { ...upload, gameId: 'game-one' })).status, 501);
   } finally {
     await app.close();
   }

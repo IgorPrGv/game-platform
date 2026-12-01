@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { DomainError } from '../../../shared/errors/domain-error.js';
-import { PasswordHasher, UserRepository, type Role, type User } from '../domain/user.js';
+import { MediaService } from '../../media/application/media.service.js';
+import {
+  PasswordHasher,
+  UserRepository,
+  type ProfileChanges,
+  type Role,
+  type User,
+} from '../domain/user.js';
 
 interface Registration {
   username: string;
@@ -9,20 +16,12 @@ interface Registration {
   asDev?: boolean;
 }
 
-function sessionUser(user: User) {
-  return {
-    id: user.id,
-    username: user.username,
-    displayName: user.displayName,
-    roles: user.roles,
-  };
-}
-
 @Injectable()
 export class AuthService {
   constructor(
     private readonly users: UserRepository,
     private readonly passwords: PasswordHasher,
+    private readonly media: MediaService,
   ) {}
 
   async register({ username, email, password, asDev }: Registration) {
@@ -36,19 +35,37 @@ export class AuthService {
       roles,
       passwordHash,
     });
-    return sessionUser(user);
+    return this.sessionUser(user);
   }
 
   async login(login: string, password: string) {
     const user = await this.users.findByLogin(login.trim().toLowerCase());
     const matches = await this.passwords.verify(password, user?.passwordHash);
     if (!user || !matches) throw new DomainError('Unauthorized', 'invalid_credentials');
-    return sessionUser(user);
+    return this.sessionUser(user);
   }
 
   async getSession(id: string) {
     const user = await this.users.findById(id);
     if (!user) throw new DomainError('Unauthorized');
-    return sessionUser(user);
+    return this.sessionUser(user);
+  }
+
+  async updateProfile(id: string, changes: ProfileChanges) {
+    if (changes.avatarMediaId) await this.media.requireAvatar(id, changes.avatarMediaId);
+    const user = await this.users.updateProfile(id, changes);
+    if (!user) throw new DomainError('Unauthorized');
+    return this.sessionUser(user);
+  }
+
+  private async sessionUser(user: User) {
+    const avatarUrl = await this.media.avatarUrl(user.id, user.avatarMediaId);
+    return {
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName,
+      roles: user.roles,
+      ...(avatarUrl && { avatarUrl }),
+    };
   }
 }

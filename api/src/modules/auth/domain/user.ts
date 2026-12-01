@@ -7,13 +7,21 @@ export interface User {
   displayName: string;
   roles: Role[];
   passwordHash: string;
+  avatarMediaId?: string;
 }
 
-export type NewUser = Omit<User, 'id'>;
+export interface ProfileChanges {
+  displayName?: string;
+  bio?: string;
+  avatarMediaId?: string | null;
+}
+
+export type NewUser = Omit<User, 'id' | 'avatarMediaId'>;
 
 export abstract class UserRepository {
   abstract create(user: NewUser): Promise<User>;
   abstract findByLogin(login: string): Promise<User | null>;
+  abstract updateProfile(id: string, changes: ProfileChanges): Promise<User | null>;
   abstract findById(id: string): Promise<User | null>;
 }
 
