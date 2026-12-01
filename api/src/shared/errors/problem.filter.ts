@@ -17,8 +17,15 @@ const problems: Record<number, [code: string, title: string, detail: string]> = 
   403: ['forbidden', 'Forbidden', 'Acesso negado.'],
   404: ['not_found', 'Not found', 'Recurso não encontrado.'],
   409: ['invalid_state', 'Conflict', 'Operação incompatível com o estado atual.'],
+  429: ['rate_limited', 'Too many requests', 'Limite de requisições excedido.'],
   501: ['not_implemented', 'Not implemented', 'Esta rota ainda não foi implementada.'],
   500: ['internal_error', 'Internal server error', 'Ocorreu um erro interno.'],
+};
+
+const detailsByCode: Record<string, string> = {
+  invalid_credentials: 'Usuário, e-mail ou senha inválidos.',
+  username_taken: 'O nome de usuário já está em uso.',
+  email_taken: 'O e-mail já está em uso.',
 };
 
 @Catch()
@@ -52,7 +59,7 @@ export class ProblemFilter implements ExceptionFilter {
         title,
         status,
         code: domainError?.code ?? code,
-        detail,
+        detail: detailsByCode[domainError?.code ?? code] ?? detail,
         requestId: request.id,
         ...(exception instanceof RequestValidationException && { errors: exception.errors }),
       });

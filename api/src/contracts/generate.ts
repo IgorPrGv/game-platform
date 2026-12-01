@@ -33,6 +33,7 @@ Object.assign(process.env, {
   API_HOST: '127.0.0.1',
   API_PORT: '3000',
   MONGO_URL: 'mongodb://127.0.0.1/game_platform',
+  JWT_SECRET: 'local-contract-signing-key-not-for-production',
   ORIGIN_SECRET: 'contract-generation',
 });
 const { createApp } = await import('../create-app.js');

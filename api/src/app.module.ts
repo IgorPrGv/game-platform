@@ -13,6 +13,7 @@ import { ReactionsModule } from './modules/reactions/reactions.module.js';
 import { CommentsModule } from './modules/comments/comments.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { OriginGuard } from './shared/auth/origin.guard.js';
+import { SessionGuard } from './shared/auth/session.guard.js';
 import { RolesGuard } from './shared/auth/roles.guard.js';
 import { apiConfig, validateEnvironment } from './shared/config/environment.js';
 import { ProblemFilter } from './shared/errors/problem.filter.js';
@@ -39,6 +40,7 @@ import { httpLogger } from './shared/logging/http-logger.js';
   ],
   providers: [
     { provide: APP_GUARD, useClass: OriginGuard },
+    { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_FILTER, useClass: ProblemFilter },
   ],
