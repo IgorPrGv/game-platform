@@ -7,11 +7,12 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import type { SessionRole } from './session-tokens.js';
 
-export const Roles = Reflector.createDecorator<readonly string[]>();
+export const Roles = Reflector.createDecorator<readonly SessionRole[]>();
 
 export interface SessionRequest extends Request {
-  user?: { id: string; role: string };
+  user?: { id: string; roles: SessionRole[] };
 }
 
 @Injectable()
@@ -27,7 +28,7 @@ export class RolesGuard implements CanActivate {
 
     const user = context.switchToHttp().getRequest<SessionRequest>().user;
     if (!user) throw new UnauthorizedException();
-    if (!roles.includes(user.role)) throw new ForbiddenException();
+    if (!roles.some((role) => user.roles.includes(role))) throw new ForbiddenException();
     return true;
   }
 }

@@ -1,21 +1,47 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { ThrottlerGuard } from '@nestjs/throttler';
+import type { CookieOptions, Response } from 'express';
 import { z } from 'zod';
+import type { SessionRequest } from '../../../shared/auth/roles.guard.js';
+import { RequireSession } from '../../../shared/auth/session.guard.js';
+import {
+  SESSION_COOKIE,
+  SESSION_SECONDS,
+  SessionTokens,
+} from '../../../shared/auth/session-tokens.js';
 import { ApiContract, contractStub } from '../../../shared/http/api-contract.js';
 import * as s from '../../../shared/http/contract-schemas.js';
+import { AuthService } from '../application/auth.service.js';
 
 const registerBody = z.strictObject({
   username: z.string().regex(/^[a-zA-Z0-9_]{3,20}$/),
-  email: z.email(),
+  email: z.email().max(254),
   password: z.string().min(8).max(72),
   asDev: z.boolean().optional(),
 });
-const loginBody = z.strictObject({ login: z.string().min(1), password: z.string().min(1) });
+const loginBody = z.strictObject({
+  login: z.string().min(1).max(254),
+  password: z.string().min(1).max(72),
+});
+const cookieOptions: CookieOptions = {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'strict',
+  path: '/api',
+};
 
 @ApiTags('auth')
 @Controller()
 export class AuthController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly tokens: SessionTokens,
+  ) {}
+
   @Post('auth/register')
+  @UseGuards(ThrottlerGuard)
+  @Header('Cache-Control', 'no-store')
   @ApiContract({
     access: 'public',
     status: 201,
@@ -25,12 +51,21 @@ export class AuthController {
       409: 'Usuário ou e-mail em uso (username_taken, email_taken).',
     },
     cookie: 'set',
+    implemented: true,
   })
-  register(@Body({ schema: registerBody }) _body: z.infer<typeof registerBody>) {
-    return contractStub();
+  async register(
+    @Body({ schema: registerBody }) body: z.infer<typeof registerBody>,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const user = await this.auth.register(body);
+    await this.setSessionCookie(response, user);
+    return user;
   }
 
   @Post('auth/login')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Header('Cache-Control', 'no-store')
   @ApiContract({
     access: 'public',
     response: s.sessionUser,
@@ -39,21 +74,32 @@ export class AuthController {
       401: 'Credenciais inválidas (invalid_credentials).',
     },
     cookie: 'set',
+    implemented: true,
   })
-  login(@Body({ schema: loginBody }) _body: z.infer<typeof loginBody>) {
-    return contractStub();
+  async login(
+    @Body({ schema: loginBody }) { login, password }: z.infer<typeof loginBody>,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const user = await this.auth.login(login, password);
+    await this.setSessionCookie(response, user);
+    return user;
   }
 
   @Post('auth/logout')
-  @ApiContract({ access: 'session', status: 204, cookie: 'clear' })
-  logout() {
-    return contractStub();
+  @HttpCode(204)
+  @RequireSession(true)
+  @Header('Cache-Control', 'no-store')
+  @ApiContract({ access: 'session', status: 204, cookie: 'clear', implemented: true })
+  logout(@Res({ passthrough: true }) response: Response) {
+    response.clearCookie(SESSION_COOKIE, cookieOptions);
   }
 
   @Get('auth/me')
-  @ApiContract({ access: 'session', response: s.sessionUser })
-  getSession() {
-    return contractStub();
+  @RequireSession(true)
+  @Header('Cache-Control', 'no-store')
+  @ApiContract({ access: 'session', response: s.sessionUser, implemented: true })
+  getSession(@Req() request: SessionRequest) {
+    return this.auth.getSession(request.user!.id);
   }
 
   @Post('auth/dev')
@@ -66,5 +112,13 @@ export class AuthController {
   })
   enableDeveloper() {
     return contractStub();
+  }
+
+  private async setSessionCookie(
+    response: Response,
+    user: Awaited<ReturnType<AuthService['login']>>,
+  ) {
+    const token = await this.tokens.issue(user.id, user.roles);
+    response.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: SESSION_SECONDS * 1000 });
   }
 }
