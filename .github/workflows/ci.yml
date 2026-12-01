@@ -55,4 +55,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-  # Os jobs de api e functions entram com as suas pastas (T05, T03 completo).
+  functions:
+    name: Functions
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+  # O job da api entra com a pasta (T03 completo).

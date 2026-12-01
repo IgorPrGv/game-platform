@@ -110,6 +110,24 @@ test('a malformed Steam deal is archived without publishing a broken feed', asyn
   assert.equal(archived, true);
 });
 
+test('an empty CheapShark answer is archived but keeps the previous feed', async () => {
+  let archived = false;
+  await assert.rejects(
+    ingestOffers(
+      {
+        fetchDeals: async () => new TextEncoder().encode(JSON.stringify([{ steamAppID: null }])),
+        archive: async () => {
+          archived = true;
+        },
+        publish: async () => assert.fail('An empty feed must not replace the current one'),
+      },
+      startedAt,
+    ),
+    /no Steam offers/,
+  );
+  assert.equal(archived, true);
+});
+
 test('an S3 write failure prevents DynamoDB publication', async () => {
   await assert.rejects(
     ingestOffers(
@@ -135,7 +153,7 @@ test('CheapShark requests Steam sale deals and retries transient failures with i
     assert.deepEqual(Object.fromEntries(url.searchParams), {
       storeID: '1',
       pageSize: '30',
-      sortBy: 'DealRating',
+      sortBy: 'Deal Rating',
       onSale: '1',
     });
     assert.match(new Headers(init?.headers).get('user-agent') ?? '', /^game-platform\//);

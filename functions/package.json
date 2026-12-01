@@ -8,7 +8,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "esbuild offers-ingest/src/handler.ts --bundle --platform=node --target=node24 --format=cjs --outfile=offers-ingest/dist/index.cjs",
-    "test": "node --test 'offers-ingest/test/*.test.ts'",
+    "test": "node --test \"offers-ingest/test/*.test.ts\"",
     "invoke:offers": "npm run build && node --env-file=../.env --input-type=module -e \"const { handler } = await import('./offers-ingest/dist/index.cjs'); await handler({ trigger: 'manual' });\""
   },
   "dependencies": {

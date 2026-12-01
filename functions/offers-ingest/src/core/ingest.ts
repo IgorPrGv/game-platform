@@ -33,6 +33,10 @@ export async function ingestOffers(
   await archive(key, raw);
   const deals = dealList.parse(JSON.parse(new TextDecoder().decode(raw)));
   const offers = normalizeOffers(deals, runId, epoch + TTL_SECONDS);
+  if (offers.length === 0) {
+    // An empty answer must not replace the current feed; the previous run stays until its TTL.
+    throw new Error('CheapShark returned no Steam offers; keeping the previous feed');
+  }
   await publish(offers, { steamAppID: 'META#steam', runId, updatedAt, itemCount: offers.length });
 
   return { runId, itemsRead: deals.length, itemsWritten: offers.length, archiveKey: key };

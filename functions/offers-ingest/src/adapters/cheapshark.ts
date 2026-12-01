@@ -4,7 +4,7 @@ const endpoint = new URL('https://www.cheapshark.com/api/1.0/deals');
 endpoint.search = new URLSearchParams({
   storeID: '1',
   pageSize: '30',
-  sortBy: 'DealRating',
+  sortBy: 'Deal Rating',
   onSale: '1',
 }).toString();
 
