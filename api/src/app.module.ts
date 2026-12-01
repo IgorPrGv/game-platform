@@ -3,6 +3,14 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { UsersModule } from './modules/users/users.module.js';
+import { MediaModule } from './modules/media/media.module.js';
+import { OffersModule } from './modules/offers/offers.module.js';
+import { GamesModule } from './modules/games/games.module.js';
+import { LibraryModule } from './modules/library/library.module.js';
+import { ReactionsModule } from './modules/reactions/reactions.module.js';
+import { CommentsModule } from './modules/comments/comments.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { OriginGuard } from './shared/auth/origin.guard.js';
 import { RolesGuard } from './shared/auth/roles.guard.js';
@@ -19,6 +27,14 @@ import { httpLogger } from './shared/logging/http-logger.js';
       load: [apiConfig],
     }),
     LoggerModule.forRoot(httpLogger),
+    AuthModule,
+    UsersModule,
+    MediaModule,
+    OffersModule,
+    GamesModule,
+    LibraryModule,
+    ReactionsModule,
+    CommentsModule,
     HealthModule,
   ],
   providers: [

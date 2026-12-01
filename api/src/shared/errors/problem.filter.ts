@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, HttpException, type ExceptionFilter } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { DomainError } from './domain-error.js';
+import { RequestValidationException } from './request-validation.exception.js';
 
 const domainStatus = {
   NotFound: 404,
@@ -16,6 +17,7 @@ const problems: Record<number, [code: string, title: string, detail: string]> = 
   403: ['forbidden', 'Forbidden', 'Acesso negado.'],
   404: ['not_found', 'Not found', 'Recurso não encontrado.'],
   409: ['invalid_state', 'Conflict', 'Operação incompatível com o estado atual.'],
+  501: ['not_implemented', 'Not implemented', 'Esta rota ainda não foi implementada.'],
   500: ['internal_error', 'Internal server error', 'Ocorreu um erro interno.'],
 };
 
@@ -52,6 +54,7 @@ export class ProblemFilter implements ExceptionFilter {
         code: domainError?.code ?? code,
         detail,
         requestId: request.id,
+        ...(exception instanceof RequestValidationException && { errors: exception.errors }),
       });
   }
 }
