@@ -15,11 +15,13 @@ services:
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-      start_period: 10s
+      # O mongosh é pesado para iniciar: checagem rápida só na partida, depois a cada 30 s.
+      test: ['CMD', 'mongosh', '--quiet', '--norc', '--eval', "db.adminCommand('ping').ok"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
     restart: unless-stopped
 
   s3:
