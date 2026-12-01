@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { StandardSchemaValidationPipe, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
@@ -14,6 +15,7 @@ export async function createApp({ logging = true } = {}) {
 
   if (logging) app.useLogger(app.get(Logger));
   app.use(helmet());
+  app.use(cookieParser());
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
   app.useGlobalPipes(

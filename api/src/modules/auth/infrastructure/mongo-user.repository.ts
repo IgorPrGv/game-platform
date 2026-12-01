@@ -1,0 +1,83 @@
+import { Injectable } from '@nestjs/common';
+import { mongo, Schema, type Model } from 'mongoose';
+import { DomainError } from '../../../shared/errors/domain-error.js';
+import { MongoConnection } from '../../../shared/mongo/mongo.module.js';
+import { UserRepository, type NewUser, type User } from '../domain/user.js';
+
+interface UserRecord extends NewUser {
+  bio: string;
+  avatarMediaId?: mongo.ObjectId;
+}
+
+const userSchema = new Schema<UserRecord>(
+  {
+    username: { type: String, required: true, unique: true },
+    email: { type: String, required: true, unique: true },
+    passwordHash: { type: String, required: true },
+    displayName: { type: String, required: true },
+    roles: { type: [String], enum: ['player', 'dev'], required: true },
+    bio: { type: String, default: '' },
+    avatarMediaId: Schema.Types.ObjectId,
+  },
+  { collection: 'users', timestamps: true, autoIndex: false, autoCreate: false },
+);
+
+function toUser(record: UserRecord & { _id: mongo.ObjectId }): User {
+  return {
+    id: record._id.toHexString(),
+    username: record.username,
+    email: record.email,
+    displayName: record.displayName,
+    roles: record.roles,
+    passwordHash: record.passwordHash,
+  };
+}
+
+@Injectable()
+export class MongoUserRepository implements UserRepository {
+  private indexes?: Promise<unknown>;
+
+  constructor(private readonly mongoConnection: MongoConnection) {}
+
+  async create(user: NewUser) {
+    const model = await this.model();
+    try {
+      return toUser(await model.create(user));
+    } catch (error) {
+      if (error instanceof mongo.MongoServerError && error.code === 11000) {
+        if (error.keyPattern?.username) throw new DomainError('Conflict', 'username_taken');
+        if (error.keyPattern?.email) throw new DomainError('Conflict', 'email_taken');
+      }
+      throw error;
+    }
+  }
+
+  async findByLogin(login: string) {
+    const model = await this.model();
+    const filter = login.includes('@') ? { email: login } : { username: login };
+    const record = await model.findOne(filter).lean().exec();
+    return record ? toUser(record) : null;
+  }
+
+  async findById(id: string) {
+    if (!/^[a-f\d]{24}$/i.test(id)) return null;
+    const model = await this.model();
+    const record = await model.findById(id).lean().exec();
+    return record ? toUser(record) : null;
+  }
+
+  private async model(): Promise<Model<UserRecord>> {
+    const connection = await this.mongoConnection.getConnection();
+    const model =
+      (connection.models.User as Model<UserRecord> | undefined) ??
+      connection.model<UserRecord>('User', userSchema);
+
+    this.indexes ??= model.createIndexes().catch((error: unknown) => {
+      this.indexes = undefined;
+      throw error;
+    });
+    await this.indexes;
+
+    return model;
+  }
+}

@@ -10,6 +10,7 @@ const environmentSchema = z
     DYNAMODB_TABLE: z.string().trim().min(1).default('offers'),
     DYNAMODB_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
     MONGO_URL: z.string().regex(/^mongodb(?:\+srv)?:\/\/\S+$/),
+    JWT_SECRET: z.string().min(32).regex(/^\S+$/),
     ORIGIN_SECRET: z.string().regex(/^\S+$/).optional(),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.ORIGIN_SECRET !== undefined, {
@@ -32,6 +33,7 @@ export const apiConfig = registerAs('api', () => {
     host: env.API_HOST ?? (env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'),
     port: env.API_PORT,
     mongoUrl: env.MONGO_URL,
+    jwtSecret: env.JWT_SECRET,
     awsRegion: env.AWS_REGION,
     dynamoTable: env.DYNAMODB_TABLE,
     dynamoEndpoint: env.DYNAMODB_ENDPOINT,

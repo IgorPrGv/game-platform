@@ -7,6 +7,7 @@ test('T06 stubs validate requests and respond with the documented problem format
     API_HOST: '127.0.0.1',
     API_PORT: '3000',
     MONGO_URL: 'mongodb://127.0.0.1/game_platform',
+    JWT_SECRET: 'local-contract-signing-key-not-for-production',
     ORIGIN_SECRET: 'contract-test',
   });
   const { createApp } = await import('../dist/create-app.js');
@@ -33,7 +34,6 @@ test('T06 stubs validate requests and respond with the documented problem format
     assert.equal((await request('/items/offer%3A123/summary')).code, 'not_implemented');
 
     const register = { username: 'player1', email: 'player@example.com', password: 'password123' };
-    assert.equal((await request('/auth/register', register)).code, 'not_implemented');
     assert.equal((await request('/auth/register', { ...register, extra: true })).status, 400);
     const invalidPassword = await request('/auth/register', { ...register, password: 'short' });
     assert.equal(invalidPassword.status, 400);
