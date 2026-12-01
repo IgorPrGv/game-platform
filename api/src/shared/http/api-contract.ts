@@ -47,6 +47,7 @@ interface ContractOptions {
   response?: z.ZodType;
   errors?: Partial<Record<number, string>> | readonly number[];
   cookie?: 'set' | 'clear';
+  implemented?: boolean;
 }
 
 const accessDescription = {
@@ -58,7 +59,7 @@ const accessDescription = {
 };
 
 export function ApiContract(options: ContractOptions) {
-  const { access, status = 200, response, cookie } = options;
+  const { access, status = 200, response, cookie, implemented = false } = options;
   const responseHeaders = {
     ...requestIdHeader,
     ...(cookie && {
@@ -75,8 +76,8 @@ export function ApiContract(options: ContractOptions) {
     [403, errors[403]],
     [429, errors[429]],
     [500, errors[500]],
-    [501, errors[501]],
   ]);
+  if (!implemented) failures.set(501, errors[501]);
   if (access !== 'public') failures.set(401, errors[401]);
   for (const failure of Object.entries(options.errors ?? {})) {
     const status = typeof failure[1] === 'number' ? failure[1] : Number(failure[0]);

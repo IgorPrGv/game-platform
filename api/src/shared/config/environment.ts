@@ -6,6 +6,9 @@ const environmentSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     API_HOST: z.string().trim().min(1).optional(),
     API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    AWS_REGION: z.string().trim().min(1).default('us-east-1'),
+    DYNAMODB_TABLE: z.string().trim().min(1).default('offers'),
+    DYNAMODB_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
     MONGO_URL: z.string().regex(/^mongodb(?:\+srv)?:\/\/\S+$/),
     ORIGIN_SECRET: z.string().regex(/^\S+$/).optional(),
   })
@@ -29,6 +32,9 @@ export const apiConfig = registerAs('api', () => {
     host: env.API_HOST ?? (env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'),
     port: env.API_PORT,
     mongoUrl: env.MONGO_URL,
+    awsRegion: env.AWS_REGION,
+    dynamoTable: env.DYNAMODB_TABLE,
+    dynamoEndpoint: env.DYNAMODB_ENDPOINT,
     originSecret: env.ORIGIN_SECRET,
   };
 });
