@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["offers-ingest/**/*.ts"]
+  "include": ["offers-ingest/**/*.ts", "media-processing/**/*.ts"]
 }
