@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router';
+import { Outlet, ScrollRestoration } from 'react-router';
 import { useSession, useSignOut } from '@/shared/session/use-session';
 import { AppFooter } from './AppFooter';
 import { AppHeader } from './AppHeader';
@@ -14,6 +14,8 @@ export function AppLayout() {
         <Outlet />
       </main>
       <AppFooter />
+      {/* Nova página começa do topo; voltar recupera a posição anterior. */}
+      <ScrollRestoration />
     </div>
   );
 }

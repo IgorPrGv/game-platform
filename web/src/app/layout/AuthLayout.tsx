@@ -1,4 +1,4 @@
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, ScrollRestoration } from 'react-router';
 
 /** Moldura das telas de entrada e cadastro: só o nome da plataforma e o cartão no centro. */
 export function AuthLayout() {
@@ -12,6 +12,7 @@ export function AuthLayout() {
       <main className="flex flex-1 items-center justify-center px-4 pb-16">
         <Outlet />
       </main>
+      <ScrollRestoration />
     </div>
   );
 }
