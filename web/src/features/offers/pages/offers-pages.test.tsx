@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { mockDb } from '@/mocks/db';
 import { server } from '@/mocks/node';
 import { renderRoutes } from '@/test/render';
-import { formatCount, ratingSummary } from '../format';
+import { formatCount } from '@/shared/lib/format';
+import { ratingSummary } from '../format';
 
 const title = (name: string) => screen.findByRole('heading', { level: 1, name });
 const cardTitles = async () => {

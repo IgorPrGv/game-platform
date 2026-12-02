@@ -1,5 +1,20 @@
-import type { ApiSchemas, PublicProfile, SessionUser } from '@/shared/api/client';
-import { seedAccounts, seedOffers, type MockAccount } from './data';
+import type {
+  ApiSchemas,
+  Game,
+  GameSummary,
+  PublicProfile,
+  SessionUser,
+} from '@/shared/api/client';
+import {
+  gameArt,
+  seedAccounts,
+  seedGames,
+  seedLibrary,
+  seedOffers,
+  type GameGenre,
+  type MockAccount,
+  type MockGame,
+} from './data';
 
 const SESSION_KEY = 'mock-session';
 
@@ -46,6 +61,8 @@ const DEFAULT_PROCESSING_MS = 2_000;
 export const mockDb = {
   accounts: structuredClone(seedAccounts),
   offers: structuredClone(seedOffers),
+  games: structuredClone(seedGames),
+  library: structuredClone(seedLibrary),
   media: new Map<string, MockMedia>(),
   sessionId: storage.get(),
   offersAvailable: true,
@@ -54,6 +71,8 @@ export const mockDb = {
   reset() {
     this.accounts = structuredClone(seedAccounts);
     this.offers = structuredClone(seedOffers);
+    this.games = structuredClone(seedGames);
+    this.library = structuredClone(seedLibrary);
     this.media = new Map();
     this.offersAvailable = true;
     this.processingMs = DEFAULT_PROCESSING_MS;
@@ -89,7 +108,11 @@ export const mockDb = {
       bio: account.bio,
       ...(avatarUrl && { avatarUrl }),
       // O contrato só manda a lista de jogos para quem tem o papel de desenvolvedor.
-      ...(account.roles.includes('dev') && { games: [] }),
+      ...(account.roles.includes('dev') && {
+        games: this.publishedGames()
+          .filter((game) => game.devId === account.id)
+          .map((game) => this.gameSummary(game)),
+      }),
     };
   },
 
@@ -127,6 +150,7 @@ export const mockDb = {
 
   deleteAccount(id: string) {
     this.accounts = this.accounts.filter((account) => account.id !== id);
+    this.library = this.library.filter((item) => item.userId !== id);
     for (const [mediaId, item] of this.media) if (item.ownerId === id) this.media.delete(mediaId);
     this.signOut();
   },
@@ -157,6 +181,74 @@ export const mockDb = {
     return true;
   },
 
+  /** Jogos do catálogo: só os publicados, do mais novo ao mais antigo. */
+  publishedGames() {
+    return this.games
+      .filter((game) => game.status === 'published')
+      .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
+  },
+
+  searchGames(q: string, genre?: GameGenre) {
+    const term = fold(q.trim());
+    return this.publishedGames().filter(
+      (game) => (!term || fold(game.title).includes(term)) && (!genre || game.genre === genre),
+    );
+  },
+
+  /** Jogo visível para quem pede: publicado, ou de qualquer estado para o próprio dev. */
+  visibleGame(id: string) {
+    const game = this.games.find((item) => item.id === id);
+    if (!game) return undefined;
+    return game.status === 'published' || game.devId === this.sessionId ? game : undefined;
+  },
+
+  gameSummary(game: MockGame): GameSummary {
+    const dev = this.accounts.find(({ id }) => id === game.devId);
+    const cover = game.screens > 0 ? gameArt(game.title, game.hue) : undefined;
+    return {
+      id: game.id,
+      title: game.title,
+      genre: game.genre,
+      ...(cover && { coverUrl: cover, thumbUrl: cover }),
+      devUsername: dev?.username ?? 'removido',
+      downloadCount: game.downloadCount,
+      likes: game.likes,
+    };
+  },
+
+  gameDetail(game: MockGame): Game {
+    const dev = this.accounts.find(({ id }) => id === game.devId);
+    const devAvatar = dev && this.avatarUrl(dev);
+    const isOwner = game.devId === this.sessionId;
+    return {
+      id: game.id,
+      title: game.title,
+      description: game.description,
+      genre: game.genre,
+      ...(game.screens > 0 && { coverUrl: gameArt(game.title, game.hue) }),
+      imageUrls: Array.from({ length: game.screens }, (_, index) =>
+        gameArt(game.title, game.hue, index + 1, 1280, 720),
+      ),
+      dev: {
+        username: dev?.username ?? 'removido',
+        displayName: dev?.displayName ?? 'Conta removida',
+        ...(devAvatar && { avatarUrl: devAvatar }),
+      },
+      ...(game.version && { currentVersion: game.version }),
+      downloadCount: game.downloadCount,
+      likes: game.likes,
+      dislikes: game.dislikes,
+      commentCount: game.commentCount,
+      createdAt: game.createdAt,
+      ...(game.publishedAt && { publishedAt: game.publishedAt }),
+      ...(isOwner && { status: game.status }),
+    };
+  },
+
+  inLibrary(userId: string, itemKey: string) {
+    return this.library.some((item) => item.userId === userId && item.itemKey === itemKey);
+  },
+
   mediaView(item: MockMedia): Media {
     const base = { id: item.id, purpose: item.purpose };
     if (!item.uploaded || Date.now() < (item.readyAt ?? 0)) return { ...base, status: 'pending' };
@@ -165,7 +257,14 @@ export const mockDb = {
   },
 };
 
-function toBase64(bytes: Uint8Array) {
+/** Minúsculas e sem acento, para a busca achar "sertao" em "Sertão". */
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+export function toBase64(bytes: Uint8Array) {
   let binary = '';
   for (let start = 0; start < bytes.length; start += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));

@@ -1,8 +1,8 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import type { OffersPage, Problem } from '@/shared/api/client';
 import type { paths } from '@/shared/api/schema';
-import { offersUpdatedAt } from './data';
-import { mockDb } from './db';
+import { offersUpdatedAt, type GameGenre } from './data';
+import { mockDb, toBase64 } from './db';
 
 /** Caminho do contrato no formato do MSW: só aceita rotas que existem no `openapi.json`. */
 const route = (path: keyof paths) => path.replace(/\{(\w+)\}/g, ':$1');
@@ -10,6 +10,7 @@ const route = (path: keyof paths) => path.replace(/\{(\w+)\}/g, ':$1');
 const titles: Record<number, string> = {
   400: 'Bad request',
   401: 'Unauthorized',
+  403: 'Forbidden',
   404: 'Not found',
   409: 'Conflict',
   501: 'Not implemented',
@@ -257,6 +258,85 @@ export const offersHandlers = [
   }),
 ];
 
+const GENRES: GameGenre[] = [
+  'action',
+  'adventure',
+  'rpg',
+  'strategy',
+  'simulation',
+  'sports',
+  'racing',
+  'puzzle',
+  'platformer',
+  'horror',
+  'other',
+];
+
+/** Um .zip vazio (só o registro de fim); basta para o navegador salvar um arquivo. */
+const EMPTY_ZIP = new Uint8Array([0x50, 0x4b, 0x05, 0x06, ...new Array<number>(18).fill(0)]);
+
+const slugify = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+export const gamesHandlers = [
+  http.get(route('/api/v1/games'), ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const page = Number(params.get('page') ?? 1);
+    const pageSize = Number(params.get('pageSize') ?? 20);
+    const genre = params.get('genre') ?? undefined;
+    if (!Number.isInteger(page) || page < 1) return invalid('page', 'Página inválida');
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50) {
+      return invalid('pageSize', 'Tamanho de página inválido');
+    }
+    if (genre !== undefined && !GENRES.includes(genre as GameGenre)) {
+      return invalid('genre', 'Gênero inválido');
+    }
+
+    const found = mockDb.searchGames(params.get('q') ?? '', genre as GameGenre | undefined);
+    return HttpResponse.json({
+      items: found
+        .slice((page - 1) * pageSize, page * pageSize)
+        .map((game) => mockDb.gameSummary(game)),
+      page,
+      pageSize,
+      total: found.length,
+    });
+  }),
+
+  http.get(route('/api/v1/games/{id}'), ({ params }) => {
+    const game = mockDb.visibleGame(String(params.id));
+    return game
+      ? HttpResponse.json(mockDb.gameDetail(game))
+      : problem(404, 'not_found', 'Recurso não encontrado.');
+  }),
+
+  http.post(route('/api/v1/games/{id}/download'), ({ params }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const game = mockDb.games.find(({ id }) => id === params.id);
+    if (!game || game.status !== 'published' || !game.version) {
+      return problem(404, 'game_not_available', 'O jogo não está disponível para download.');
+    }
+    if (!mockDb.inLibrary(account.id, `game:${game.id}`)) {
+      return problem(403, 'not_in_library', 'Adicione o jogo à biblioteca para baixar.');
+    }
+
+    game.downloadCount += 1;
+    return HttpResponse.json({
+      // No S3 seria uma URL de leitura de 5 minutos; aqui o próprio arquivo vai na URL.
+      url: `data:application/zip;base64,${toBase64(EMPTY_ZIP)}`,
+      expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+      filename: `${slugify(game.title)}-${game.version.label}.zip`,
+      sizeBytes: game.version.sizeBytes,
+    });
+  }),
+];
+
 /** Rotas do contrato ainda sem simulação respondem como os esboços da API. */
 const notImplemented = http.all('/api/*', () =>
   problem(501, 'not_implemented', 'Esta rota ainda não foi implementada.'),
@@ -267,5 +347,6 @@ export const handlers = [
   ...profileHandlers,
   ...mediaHandlers,
   ...offersHandlers,
+  ...gamesHandlers,
   notImplemented,
 ];

@@ -9,6 +9,9 @@ export type Problem = ApiSchemas['Problem'];
 export type PublicProfile = ApiSchemas['PublicProfile'];
 export type Media = ApiSchemas['Media'];
 export type UploadTicket = ApiSchemas['MediaUploadTicket'];
+export type Game = ApiSchemas['Game'];
+/** Cartão do catálogo: a forma dos itens de `GET /games` e dos jogos do perfil público. */
+export type GameSummary = NonNullable<PublicProfile['games']>[number];
 
 /** Cliente tipado pelo contrato. Os caminhos já trazem `/api/v1`; a API fica na mesma origem. */
 export const api = createClient<paths>({

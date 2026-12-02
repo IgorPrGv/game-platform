@@ -1,4 +1,4 @@
-import type { Offer, SessionUser } from '@/shared/api/client';
+import type { ApiSchemas, Offer, SessionUser } from '@/shared/api/client';
 
 export interface MockAccount extends SessionUser {
   email: string;
@@ -26,6 +26,15 @@ export const seedAccounts: MockAccount[] = [
     password: 'dev-teste-123',
     roles: ['player', 'dev'],
     bio: 'Estúdio pequeno de Fortaleza fazendo jogos de plataforma.',
+  },
+  {
+    id: '6730c0a1f0d898f00ceae903',
+    username: 'pixelados',
+    displayName: 'Coletivo Pixelados',
+    email: 'pixelados@example.com',
+    password: 'dev-teste-456',
+    roles: ['player', 'dev'],
+    bio: 'Turma de Computação que publica um jogo por semestre.',
   },
 ];
 
@@ -88,3 +97,267 @@ export const seedOffers: Offer[] = rows.map(
 );
 
 export const offersUpdatedAt = '2026-12-01T12:00:00.000Z';
+
+export type GameGenre = ApiSchemas['Game']['genre'];
+
+/** Jogo da comunidade nas simulações; capa e imagens são desenhadas em SVG a partir do tom. */
+export interface MockGame {
+  id: string;
+  devId: string;
+  title: string;
+  description: string;
+  genre: GameGenre;
+  hue: number;
+  screens: number;
+  version?: { id: string; label: string; notes: string; sizeBytes: number; createdAt: string };
+  downloadCount: number;
+  likes: number;
+  dislikes: number;
+  commentCount: number;
+  createdAt: string;
+  publishedAt?: string;
+  status: ApiSchemas['Game']['status'];
+}
+
+const CAJUEIRO = '6730c0a1f0d898f00ceae902';
+const PIXELADOS = '6730c0a1f0d898f00ceae903';
+const MB = 1024 * 1024;
+
+type GameRow = [
+  id: string,
+  devId: string,
+  title: string,
+  genre: GameGenre,
+  hue: number,
+  version: string,
+  sizeMb: number,
+  downloads: number,
+  likes: number,
+  dislikes: number,
+  publishedAt: string,
+  description: string,
+];
+
+const gameRows: GameRow[] = [
+  [
+    '6740b0a1f0d898f00ceae101',
+    CAJUEIRO,
+    'Castanha Saltitante',
+    'platformer',
+    28,
+    '1.2',
+    48,
+    3400,
+    199,
+    13,
+    '2026-11-20T15:00:00.000Z',
+    'Corra, pule e desvie de obstáculos em fases geradas a cada partida. Trilha sonora original e três mundos.',
+  ],
+  [
+    '6740b0a1f0d898f00ceae102',
+    CAJUEIRO,
+    'Pé de Caju',
+    'platformer',
+    95,
+    '2.0',
+    64,
+    1900,
+    108,
+    12,
+    '2026-11-12T15:00:00.000Z',
+    'Suba a árvore mais alta da cidade antes que a ventania leve todos os cajus.',
+  ],
+  [
+    '6740b0a1f0d898f00ceae103',
+    CAJUEIRO,
+    'Ventania',
+    'adventure',
+    190,
+    '0.9',
+    120,
+    820,
+    39,
+    5,
+    '2026-10-30T15:00:00.000Z',
+    'Uma pipa perdida atravessa o litoral cearense em busca da criança que a soltou.',
+  ],
+  [
+    '6740b0a1f0d898f00ceae104',
+    PIXELADOS,
+    'Labirinto do Benfica',
+    'puzzle',
+    140,
+    '1.0',
+    22,
+    2000,
+    130,
+    13,
+    '2026-11-18T15:00:00.000Z',
+    'Monte o caminho entre os blocos do campus girando as peças do mapa.',
+  ],
+  [
+    '6740b0a1f0d898f00ceae105',
+    PIXELADOS,
+    'Rota 116',
+    'racing',
+    0,
+    '1.1',
+    210,
+    640,
+    46,
+    12,
+    '2026-11-15T15:00:00.000Z',
+    'Corrida de kart pela rodovia, com atalhos por dentro das cidades do caminho.',
+  ],
+  [
+    '6740b0a1f0d898f00ceae106',
+    PIXELADOS,
+    'Cripta do Sertão',
+    'rpg',
+    265,
+    '1.4',
+    340,
+    4800,
+    286,
+    15,
+    '2026-11-02T15:00:00.000Z',
+    'RPG por turnos em masmorras debaixo de uma cidade do interior.',
+  ],
+  [
+    '6740b0a1f0d898f00ceae107',
+    PIXELADOS,
+    'Neon Iracema',
+    'action',
+    310,
+    '1.0',
+    96,
+    2700,
+    169,
+    19,
+    '2026-11-08T15:00:00.000Z',
+    'Tiroteio em arena na orla, com ondas de robôs a cada noite.',
+  ],
+  [
+    '6740b0a1f0d898f00ceae108',
+    PIXELADOS,
+    'Fazenda Aurora',
+    'simulation',
+    70,
+    '0.8',
+    180,
+    920,
+    66,
+    11,
+    '2026-10-25T15:00:00.000Z',
+    'Cuide de uma fazenda no sertão e prepare a colheita para o período de chuva.',
+  ],
+  [
+    '6740b0a1f0d898f00ceae109',
+    PIXELADOS,
+    'Torre de Ébano',
+    'strategy',
+    220,
+    '1.3',
+    75,
+    1100,
+    84,
+    12,
+    '2026-10-20T15:00:00.000Z',
+    'Defenda a torre posicionando guardas e armadilhas entre as ondas.',
+  ],
+  [
+    '6740b0a1f0d898f00ceae110',
+    PIXELADOS,
+    'Noite no Campus',
+    'horror',
+    0,
+    '1.0',
+    150,
+    710,
+    22,
+    21,
+    '2026-10-15T15:00:00.000Z',
+    'Você ficou trancado no bloco de laboratórios depois do horário.',
+  ],
+];
+
+export const seedGames: MockGame[] = [
+  ...gameRows.map(
+    ([
+      id,
+      devId,
+      title,
+      genre,
+      hue,
+      label,
+      sizeMb,
+      downloadCount,
+      likes,
+      dislikes,
+      publishedAt,
+      description,
+    ]): MockGame => ({
+      id,
+      devId,
+      title,
+      description,
+      genre,
+      hue,
+      screens: 3,
+      version: {
+        id: `v-${id}`,
+        label,
+        notes: '',
+        sizeBytes: sizeMb * MB,
+        createdAt: publishedAt,
+      },
+      downloadCount,
+      likes,
+      dislikes,
+      commentCount: 0,
+      createdAt: publishedAt,
+      publishedAt,
+      status: 'published',
+    }),
+  ),
+  {
+    id: '6740b0a1f0d898f00ceae199',
+    devId: CAJUEIRO,
+    title: 'Projeto Secreto',
+    description: 'Ainda em análise.',
+    genre: 'other',
+    hue: 0,
+    screens: 0,
+    downloadCount: 0,
+    likes: 0,
+    dislikes: 0,
+    commentCount: 0,
+    createdAt: '2026-12-01T15:00:00.000Z',
+    status: 'pending',
+  },
+];
+
+export type LibraryStatus = ApiSchemas['LibraryItem']['status'];
+
+/** Itens das bibliotecas simuladas: a Nina já tem um jogo, então o download funciona com ela. */
+export const seedLibrary: {
+  userId: string;
+  itemKey: string;
+  status: LibraryStatus;
+  addedAt: string;
+}[] = [
+  {
+    userId: '6730c0a1f0d898f00ceae901',
+    itemKey: 'game:6740b0a1f0d898f00ceae101',
+    status: 'playing',
+    addedAt: '2026-11-21T10:00:00.000Z',
+  },
+];
+
+/** Capa ou imagem do jogo desenhada em SVG, para a simulação não depender de arquivos. */
+export function gameArt(title: string, hue: number, index = 0, width = 460, height = 215) {
+  const shift = (hue + index * 40) % 360;
+  const label = index === 0 ? title : `${title} · ${index}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${shift} 70% 38%)"/><stop offset="1" stop-color="hsl(${(shift + 50) % 360} 65% 22%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><circle cx="${width * 0.78}" cy="${height * 0.3}" r="${height * 0.22}" fill="hsl(${shift} 90% 75% / 0.35)"/><text x="24" y="${height - 28}" font-family="sans-serif" font-size="${Math.round(height / 8)}" font-weight="700" fill="white">${label}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}

@@ -11,7 +11,7 @@ interface PaginationProps {
 
 const itemClass = 'h-7 rounded-md px-2.5 text-xs leading-4';
 
-/** Anterior, números e Próxima no desktop; "1 de 4" no celular (Figma T1 e M1). */
+/** Anterior, números e Próxima no desktop; "1 de 4" no celular (Figma T1, T3 e M1). */
 export function Pagination({ page, totalPages, hrefFor }: PaginationProps) {
   if (totalPages <= 1) return null;
   const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
