@@ -1,16 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { SessionUser } from '@/shared/lib/session';
+import { mockDb } from '@/mocks/db';
+import { renderRoutes } from '@/test/render';
 import { AppLayout } from './AppLayout';
 
-const player: SessionUser = { id: '1', username: 'nina', displayName: 'Nina', roles: ['player'] };
-const developer: SessionUser = { ...player, roles: ['player', 'dev'] };
-
-function renderLayout(user: SessionUser | null) {
-  const router = createMemoryRouter([{ path: '/', element: <AppLayout user={user} /> }]);
-  render(<RouterProvider router={router} />);
-}
+const layoutOnly = [{ path: '/', element: <AppLayout /> }];
 
 const navigationLabels = () =>
   within(screen.getByRole('navigation', { name: 'Principal' }))
@@ -18,30 +12,45 @@ const navigationLabels = () =>
     .map((link) => link.textContent);
 
 describe('layout', () => {
-  it('mostra ao visitante só as páginas públicas, com entrar e cadastrar', () => {
-    renderLayout(null);
+  it('mostra ao visitante só as páginas públicas, com entrar e cadastrar', async () => {
+    renderRoutes('/', layoutOnly);
 
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
     expect(navigationLabels()).toEqual(['Ofertas', 'Catálogo']);
-    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
     expect(screen.getByRole('link', { name: 'Cadastrar' })).toHaveAttribute('href', '/cadastro');
   });
 
-  it('mostra a biblioteca e o menu da conta ao jogador', () => {
-    renderLayout(player);
+  it('mostra a biblioteca e o menu da conta ao jogador da sessão', async () => {
+    mockDb.signIn('nina');
+    renderRoutes('/', layoutOnly);
 
+    expect(await screen.findByRole('button', { name: 'Conta de Nina' })).toBeInTheDocument();
     expect(navigationLabels()).toEqual(['Ofertas', 'Catálogo', 'Biblioteca']);
-    expect(screen.getByRole('button', { name: 'Conta de Nina' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument();
   });
 
-  it('mostra "Meus jogos" só a quem é desenvolvedor', () => {
-    renderLayout(developer);
+  it('mostra "Meus jogos" só a quem é desenvolvedor', async () => {
+    mockDb.signIn('cajueiro');
+    renderRoutes('/', layoutOnly);
 
+    await screen.findByRole('button', { name: 'Conta de Estúdio Cajueiro' });
     expect(navigationLabels()).toEqual(['Ofertas', 'Catálogo', 'Biblioteca', 'Meus jogos']);
   });
 
+  it('sair encerra a sessão na API e volta ao visitante', async () => {
+    mockDb.signIn('nina');
+    renderRoutes('/', layoutOnly);
+
+    const account = await screen.findByRole('button', { name: 'Conta de Nina' });
+    fireEvent.pointerDown(account, { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sair' }));
+
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument();
+    await waitFor(() => expect(mockDb.currentUser()).toBeNull());
+  });
+
   it('credita a fonte das ofertas no rodapé', () => {
-    renderLayout(null);
+    renderRoutes('/', layoutOnly);
 
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Dados: CheapShark');
   });

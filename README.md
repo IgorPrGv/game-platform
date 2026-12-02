@@ -48,3 +48,20 @@ O serviço `init` cria o bucket `app-data` com CORS para `http://localhost:5173`
 | `npm run local:logs`  | Acompanha os logs                     |
 
 Os dados ficam em volumes nomeados e as portas abrem só em `127.0.0.1`.
+
+## Front sem a API
+
+O `web/` roda com as respostas da API simuladas no navegador (MSW), sem Docker nem back-end:
+
+```
+npm --prefix web run dev:mock
+```
+
+| Conta      | Senha            | Papel         |
+| ---------- | ---------------- | ------------- |
+| `nina`     | `jogadora-teste` | jogador       |
+| `cajueiro` | `dev-teste-123`  | desenvolvedor |
+
+As contas e as ofertas simuladas estão em `web/src/mocks/data.ts`. A sessão simulada fica no armazenamento do navegador. Com a API local rodando na porta 3000, `npm --prefix web run dev` usa a API de verdade.
+
+Os tipos do cliente vêm de `api/openapi.json`. Depois de mudar o contrato, rode `npm --prefix web run api:types`; o CI confere se estão em dia.
