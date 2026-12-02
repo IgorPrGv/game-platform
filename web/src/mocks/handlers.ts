@@ -414,6 +414,132 @@ export const libraryHandlers = [
   }),
 ];
 
+const notFound = () => problem(404, 'not_found', 'Recurso não encontrado.');
+const COMMENT_MAX = 1000;
+
+/** Texto de comentário: obrigatório, até 1000 caracteres depois de tirar os espaços das pontas. */
+function commentText(value: JsonBodyType | undefined) {
+  const trimmed = text(value).trim();
+  if (!trimmed) return { error: invalid('text', 'Escreva o comentário') };
+  if (trimmed.length > COMMENT_MAX) return { error: invalid('text', 'Comentário longo demais') };
+  return { text: trimmed };
+}
+
+export const opinionHandlers = [
+  http.get(route('/api/v1/items/{itemKey}/summary'), ({ params }) => {
+    const itemKey = String(params.itemKey);
+    if (!ITEM_KEY.test(itemKey)) return invalid('itemKey', 'Item inválido');
+    const summary = mockDb.itemSummary(itemKey);
+    return summary ? HttpResponse.json(summary) : notFound();
+  }),
+
+  http.put(route('/api/v1/items/{itemKey}/reaction'), async ({ params, request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const itemKey = String(params.itemKey);
+    const value = text((await readJson(request)).value);
+    if (!ITEM_KEY.test(itemKey)) return invalid('itemKey', 'Item inválido');
+    if (value !== 'like' && value !== 'dislike') return invalid('value', 'Voto inválido');
+    if (!mockDb.votesFor(itemKey)) return notFound();
+    mockDb.react(account.id, itemKey, value);
+    return HttpResponse.json(mockDb.itemSummary(itemKey));
+  }),
+
+  http.delete(route('/api/v1/items/{itemKey}/reaction'), ({ params }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const itemKey = String(params.itemKey);
+    if (!ITEM_KEY.test(itemKey)) return invalid('itemKey', 'Item inválido');
+    if (!mockDb.votesFor(itemKey)) return notFound();
+    mockDb.react(account.id, itemKey, null);
+    return HttpResponse.json(mockDb.itemSummary(itemKey));
+  }),
+
+  http.get(route('/api/v1/items/{itemKey}/comments'), ({ params, request }) => {
+    const itemKey = String(params.itemKey);
+    const query = new URL(request.url).searchParams;
+    const page = Number(query.get('page') ?? 1);
+    const pageSize = Number(query.get('pageSize') ?? 20);
+    if (!ITEM_KEY.test(itemKey)) return invalid('itemKey', 'Item inválido');
+    if (!Number.isInteger(page) || page < 1) return invalid('page', 'Página inválida');
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50) {
+      return invalid('pageSize', 'Tamanho de página inválido');
+    }
+    if (!mockDb.votesFor(itemKey)) return notFound();
+
+    // Só os principais, do mais novo ao mais antigo; as respostas têm rota própria.
+    const found = mockDb.comments
+      .filter((comment) => comment.itemKey === itemKey && !comment.parentId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return HttpResponse.json({
+      items: found
+        .slice((page - 1) * pageSize, page * pageSize)
+        .map((comment) => mockDb.commentView(comment)),
+      page,
+      pageSize,
+      total: found.length,
+    });
+  }),
+
+  http.post(route('/api/v1/items/{itemKey}/comments'), async ({ params, request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const itemKey = String(params.itemKey);
+    if (!ITEM_KEY.test(itemKey)) return invalid('itemKey', 'Item inválido');
+    const body = commentText((await readJson(request)).text);
+    if (body.error) return body.error;
+    if (!mockDb.votesFor(itemKey)) return notFound();
+
+    const now = new Date().toISOString();
+    const comment = {
+      id: mockDb.newCommentId(),
+      itemKey,
+      userId: account.id,
+      text: body.text,
+      deleted: false,
+      likeCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    mockDb.comments.push(comment);
+    return HttpResponse.json(mockDb.commentView(comment), { status: 201 });
+  }),
+
+  http.patch(route('/api/v1/comments/{id}'), async ({ params, request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const comment = mockDb.comments.find(({ id }) => id === params.id);
+    if (!comment || comment.deleted) return notFound();
+    if (comment.userId !== account.id) {
+      return problem(403, 'forbidden', 'Só o autor pode mudar o comentário.');
+    }
+    const body = commentText((await readJson(request)).text);
+    if (body.error) return body.error;
+    comment.text = body.text;
+    comment.updatedAt = new Date().toISOString();
+    return HttpResponse.json(mockDb.commentView(comment));
+  }),
+
+  http.delete(route('/api/v1/comments/{id}'), ({ params }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const comment = mockDb.comments.find(({ id }) => id === params.id);
+    if (!comment || comment.deleted) return notFound();
+    if (comment.userId !== account.id) {
+      return problem(403, 'forbidden', 'Só o autor pode excluir o comentário.');
+    }
+    // Com respostas, o comentário fica marcado como removido para manter a conversa.
+    if (mockDb.comments.some(({ parentId }) => parentId === comment.id)) {
+      comment.deleted = true;
+      comment.text = null;
+      comment.updatedAt = new Date().toISOString();
+    } else {
+      mockDb.comments = mockDb.comments.filter(({ id }) => id !== comment.id);
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
+];
+
 /** Rotas do contrato ainda sem simulação respondem como os esboços da API. */
 const notImplemented = http.all('/api/*', () =>
   problem(501, 'not_implemented', 'Esta rota ainda não foi implementada.'),
@@ -426,5 +552,6 @@ export const handlers = [
   ...offersHandlers,
   ...gamesHandlers,
   ...libraryHandlers,
+  ...opinionHandlers,
   notImplemented,
 ];

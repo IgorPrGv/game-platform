@@ -3,6 +3,8 @@ import { ExternalLink } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { LibraryButton } from '@/features/library/components/LibraryButton';
 import { itemKeyFor } from '@/features/library/statuses';
+import { CommentsSection } from '@/features/opinions/components/CommentsSection';
+import { ReactionButtons } from '@/features/opinions/components/ReactionButtons';
 import { ApiError } from '@/shared/api/client';
 import { ErrorAlert } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
@@ -86,10 +88,17 @@ export function OfferDetailPage() {
               </a>
             </Button>
             <LibraryButton itemKey={itemKeyFor('offer', offer.steamAppID)} />
+            <ReactionButtons itemKey={itemKeyFor('offer', offer.steamAppID)} layout="inline" />
           </div>
           <p className="text-xs leading-4 text-muted-foreground">Dados: CheapShark</p>
         </div>
       </article>
+
+      <div className="border-t pt-6 md:pt-8">
+        <div className="lg:max-w-[792px]">
+          <CommentsSection itemKey={itemKeyFor('offer', offer.steamAppID)} />
+        </div>
+      </div>
     </div>
   );
 }

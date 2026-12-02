@@ -113,7 +113,6 @@ export interface MockGame {
   downloadCount: number;
   likes: number;
   dislikes: number;
-  commentCount: number;
   createdAt: string;
   publishedAt?: string;
   status: ApiSchemas['Game']['status'];
@@ -314,7 +313,6 @@ export const seedGames: MockGame[] = [
       downloadCount,
       likes,
       dislikes,
-      commentCount: 0,
       createdAt: publishedAt,
       publishedAt,
       status: 'published',
@@ -331,7 +329,6 @@ export const seedGames: MockGame[] = [
     downloadCount: 0,
     likes: 0,
     dislikes: 0,
-    commentCount: 0,
     createdAt: '2026-12-01T15:00:00.000Z',
     status: 'pending',
   },
@@ -388,3 +385,109 @@ export function gameArt(title: string, hue: number, index = 0, width = 460, heig
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${shift} 70% 38%)"/><stop offset="1" stop-color="hsl(${(shift + 50) % 360} 65% 22%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><circle cx="${width * 0.78}" cy="${height * 0.3}" r="${height * 0.22}" fill="hsl(${shift} 90% 75% / 0.35)"/><text x="24" y="${height - 28}" font-family="sans-serif" font-size="${Math.round(height / 8)}" font-weight="700" fill="white">${label}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
+
+export type Reaction = NonNullable<ApiSchemas['ItemSummary']['myReaction']>;
+
+/** Voto de um usuário num item; as contagens do item já incluem estes votos. */
+export interface MockReaction {
+  userId: string;
+  itemKey: string;
+  value: Reaction;
+}
+
+export const seedReactions: MockReaction[] = [
+  { userId: NINA, itemKey: 'game:6740b0a1f0d898f00ceae101', value: 'like' },
+  { userId: NINA, itemKey: 'offer:367520', value: 'like' },
+];
+
+/** Gostei e não gostei das ofertas, que não têm contagem própria como os jogos. */
+export const seedOfferVotes: Record<string, { likes: number; dislikes: number }> = {
+  '367520': { likes: 41, dislikes: 3 },
+  '1145360': { likes: 87, dislikes: 2 },
+};
+
+export interface MockComment {
+  id: string;
+  itemKey: string;
+  parentId?: string;
+  userId: string;
+  text: string | null;
+  deleted: boolean;
+  likeCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const CASTANHA_KEY = 'game:6740b0a1f0d898f00ceae101';
+const commentId = (index: number) => `6750c0a1f0d898f00ceae${String(index).padStart(3, '0')}`;
+const minutesAgo = (base: string, minutes: number) =>
+  new Date(Date.parse(base) - minutes * 60_000).toISOString();
+
+const castanhaTexts: [userId: string, text: string, likes: number][] = [
+  [NINA, 'Muito bom! A fase 3 é difícil, mas os controles respondem bem.', 12],
+  [PIXELADOS, 'A trilha do segundo mundo ficou na cabeça o dia inteiro.', 5],
+  [NINA, 'Zerei em duas horas. Queria um modo contra o relógio.', 3],
+  [PIXELADOS, 'Rodou liso num notebook de 2015.', 2],
+  [NINA, 'O pulo duplo demora um pouco para responder no teclado.', 1],
+  [PIXELADOS, 'As fases geradas variam bastante, cada partida é diferente.', 4],
+  [NINA, 'Joguei com controle e funcionou sem configurar nada.', 0],
+  [PIXELADOS, 'Faltou só salvar o progresso no meio do mundo.', 2],
+  [NINA, 'O chefe do terceiro mundo é o melhor momento do jogo.', 6],
+  [PIXELADOS, 'Bom para jogar em intervalos curtos.', 0],
+  [NINA, 'Baixei a v1.0 e a v1.2 corrigiu o travamento do menu.', 1],
+  [PIXELADOS, 'Primeiro jogo da plataforma que eu baixei.', 0],
+];
+
+/** Horário de referência dos comentários de exemplo. */
+export const commentsUpdatedAt = '2026-12-01T18:00:00.000Z';
+
+/**
+ * Castanha Saltitante tem doze comentários (dá duas páginas) e uma resposta do estúdio;
+ * a oferta de Hollow Knight tem dois.
+ */
+export const seedComments: MockComment[] = [
+  ...castanhaTexts.map(([userId, text, likeCount], index) => {
+    const at = minutesAgo(commentsUpdatedAt, 120 + index * 600);
+    return {
+      id: commentId(index + 1),
+      itemKey: CASTANHA_KEY,
+      userId,
+      text,
+      deleted: false,
+      likeCount,
+      createdAt: at,
+      updatedAt: at,
+    };
+  }),
+  {
+    id: commentId(50),
+    itemKey: CASTANHA_KEY,
+    parentId: commentId(1),
+    userId: CAJUEIRO,
+    text: 'Obrigado! A fase 3 fica um pouco mais fácil na v1.3.',
+    deleted: false,
+    likeCount: 4,
+    createdAt: minutesAgo(commentsUpdatedAt, 60),
+    updatedAt: minutesAgo(commentsUpdatedAt, 60),
+  },
+  {
+    id: commentId(60),
+    itemKey: 'offer:367520',
+    userId: PIXELADOS,
+    text: 'Por esse preço vale cada centavo.',
+    deleted: false,
+    likeCount: 3,
+    createdAt: minutesAgo(commentsUpdatedAt, 300),
+    updatedAt: minutesAgo(commentsUpdatedAt, 300),
+  },
+  {
+    id: commentId(61),
+    itemKey: 'offer:367520',
+    userId: CAJUEIRO,
+    text: 'Um dos melhores metroidvanias que já joguei.',
+    deleted: false,
+    likeCount: 1,
+    createdAt: minutesAgo(commentsUpdatedAt, 2000),
+    updatedAt: minutesAgo(commentsUpdatedAt, 2000),
+  },
+];

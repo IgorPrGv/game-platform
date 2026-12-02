@@ -12,6 +12,9 @@ export type UploadTicket = ApiSchemas['MediaUploadTicket'];
 export type Game = ApiSchemas['Game'];
 export type LibraryItem = ApiSchemas['LibraryItem'];
 export type LibraryStatus = LibraryItem['status'];
+export type ItemSummary = ApiSchemas['ItemSummary'];
+export type Comment = ApiSchemas['Comment'];
+export type Reaction = NonNullable<ItemSummary['myReaction']>;
 /** Cartão do catálogo: a forma dos itens de `GET /games` e dos jogos do perfil público. */
 export type GameSummary = NonNullable<PublicProfile['games']>[number];
 

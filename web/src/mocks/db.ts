@@ -1,6 +1,8 @@
 import type {
   ApiSchemas,
+  Comment,
   Game,
+  ItemSummary,
   GameSummary,
   LibraryItem,
   PublicProfile,
@@ -9,13 +11,18 @@ import type {
 import {
   gameArt,
   seedAccounts,
+  seedComments,
   seedGames,
   seedLibrary,
   seedOffers,
+  seedOfferVotes,
+  seedReactions,
   type GameGenre,
   type MockAccount,
+  type MockComment,
   type MockGame,
   type MockLibraryEntry,
+  type Reaction,
 } from './data';
 
 const SESSION_KEY = 'mock-session';
@@ -65,6 +72,9 @@ export const mockDb = {
   offers: structuredClone(seedOffers),
   games: structuredClone(seedGames),
   library: structuredClone(seedLibrary),
+  reactions: structuredClone(seedReactions),
+  offerVotes: structuredClone(seedOfferVotes),
+  comments: structuredClone(seedComments),
   media: new Map<string, MockMedia>(),
   sessionId: storage.get(),
   offersAvailable: true,
@@ -75,6 +85,9 @@ export const mockDb = {
     this.offers = structuredClone(seedOffers);
     this.games = structuredClone(seedGames);
     this.library = structuredClone(seedLibrary);
+    this.reactions = structuredClone(seedReactions);
+    this.offerVotes = structuredClone(seedOfferVotes);
+    this.comments = structuredClone(seedComments);
     this.media = new Map();
     this.offersAvailable = true;
     this.processingMs = DEFAULT_PROCESSING_MS;
@@ -153,6 +166,10 @@ export const mockDb = {
   deleteAccount(id: string) {
     this.accounts = this.accounts.filter((account) => account.id !== id);
     this.library = this.library.filter((item) => item.userId !== id);
+    for (const { itemKey } of this.reactions.filter((item) => item.userId === id)) {
+      this.react(id, itemKey, null);
+    }
+    this.comments = this.comments.filter((comment) => comment.userId !== id);
     for (const [mediaId, item] of this.media) if (item.ownerId === id) this.media.delete(mediaId);
     this.signOut();
   },
@@ -240,7 +257,7 @@ export const mockDb = {
       downloadCount: game.downloadCount,
       likes: game.likes,
       dislikes: game.dislikes,
-      commentCount: game.commentCount,
+      commentCount: this.commentCount(`game:${game.id}`),
       createdAt: game.createdAt,
       ...(game.publishedAt && { publishedAt: game.publishedAt }),
       ...(isOwner && { status: game.status }),
@@ -280,6 +297,80 @@ export const mockDb = {
     if (!game || game.status !== 'published') return undefined;
     return { title: game.title, thumbUrl: gameArt(game.title, game.hue) };
   },
+
+  /** Contagem de votos do item: a do jogo, ou a da oferta; `undefined` se o item não existe. */
+  votesFor(itemKey: string) {
+    const [kind, refId = ''] = itemKey.split(':');
+    if (kind === 'game') return this.visibleGame(refId);
+    if (!this.offers.some(({ steamAppID }) => steamAppID === refId)) return undefined;
+    return (this.offerVotes[refId] ??= { likes: 0, dislikes: 0 });
+  },
+
+  /** Comentários contados direto dos registros, como pede RF-OPI-04. */
+  commentCount(itemKey: string) {
+    return this.comments.filter((comment) => comment.itemKey === itemKey && !comment.deleted)
+      .length;
+  },
+
+  itemSummary(itemKey: string): ItemSummary | undefined {
+    const votes = this.votesFor(itemKey);
+    if (!votes) return undefined;
+    const summary: ItemSummary = {
+      itemKey,
+      likes: votes.likes,
+      dislikes: votes.dislikes,
+      commentCount: this.commentCount(itemKey),
+    };
+    const userId = this.sessionId;
+    if (!userId) return summary;
+    const mine = this.reactions.find((item) => item.userId === userId && item.itemKey === itemKey);
+    return {
+      ...summary,
+      ...(mine && { myReaction: mine.value }),
+      inLibrary: this.inLibrary(userId, itemKey),
+    };
+  },
+
+  /** Um voto por usuário e item: votar de novo troca o voto; `null` remove. */
+  react(userId: string, itemKey: string, value: Reaction | null) {
+    const votes = this.votesFor(itemKey);
+    const index = this.reactions.findIndex(
+      (item) => item.userId === userId && item.itemKey === itemKey,
+    );
+    const previous = this.reactions[index]?.value;
+    if (previous === value) return;
+    if (votes && previous === 'like') votes.likes -= 1;
+    if (votes && previous === 'dislike') votes.dislikes -= 1;
+    if (votes && value === 'like') votes.likes += 1;
+    if (votes && value === 'dislike') votes.dislikes += 1;
+    if (index >= 0) this.reactions.splice(index, 1);
+    if (value) this.reactions.push({ userId, itemKey, value });
+  },
+
+  commentView(comment: MockComment): Comment {
+    const author = this.accounts.find(({ id }) => id === comment.userId);
+    const avatarUrl = author && this.avatarUrl(author);
+    return {
+      id: comment.id,
+      itemKey: comment.itemKey,
+      ...(comment.parentId && { parentId: comment.parentId }),
+      text: comment.deleted ? null : comment.text,
+      deleted: comment.deleted,
+      author: {
+        username: author?.username ?? 'removido',
+        displayName: author?.displayName ?? 'Conta removida',
+        ...(avatarUrl && { avatarUrl }),
+      },
+      imageUrls: [],
+      likeCount: comment.likeCount,
+      replyCount: this.comments.filter(({ parentId }) => parentId === comment.id).length,
+      ...(this.sessionId && { likedByMe: false }),
+      createdAt: comment.createdAt,
+      updatedAt: comment.updatedAt,
+    };
+  },
+
+  newCommentId: newId,
 
   mediaView(item: MockMedia): Media {
     const base = { id: item.id, purpose: item.purpose };

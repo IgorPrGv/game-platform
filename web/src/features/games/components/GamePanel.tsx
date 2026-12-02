@@ -9,15 +9,17 @@ import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { UserAvatar } from '@/shared/ui/user-avatar';
 import { StatusMenu } from '@/features/library/components/StatusMenu';
+import { ReactionButtons } from '@/features/opinions/components/ReactionButtons';
 import { useLibraryEntry } from '@/features/library/hooks/library-queries';
 import { itemKeyFor, statusLabel } from '@/features/library/statuses';
 import { genreLabel } from '../genres';
+import { isPublished } from '../published';
 import { downloadErrorMessage, useGameDownload } from '../hooks/use-game-download';
 import { positiveShare, ratingTone, reviewsLabel } from '../rating';
 
 const separator = <hr className="w-full border-border" />;
 
-/** Painel do jogo (Figma T4): título, selos, dev, avaliação, biblioteca e download. */
+/** Painel do jogo (Figma T4): título, selos, dev, avaliação, reações, biblioteca e download. */
 export function GamePanel({ game }: { game: Game }) {
   const rating = positiveShare(game.likes, game.dislikes);
   const version = game.currentVersion;
@@ -64,6 +66,9 @@ export function GamePanel({ game }: { game: Game }) {
           <span className="text-sm leading-5 text-muted-foreground">Ainda sem avaliações</span>
         )}
       </p>
+      {isPublished(game) && (
+        <ReactionButtons itemKey={itemKeyFor('game', game.id)} layout="panel" />
+      )}
       {separator}
 
       <GameActions game={game} />
@@ -101,8 +106,7 @@ function GameActions({ game }: { game: Game }) {
 
   if (!entry) {
     // O dono vê o próprio jogo em análise, que ainda não pode entrar em bibliotecas.
-    const published = game.status === undefined || game.status === 'published';
-    return published ? (
+    return isPublished(game) ? (
       <StatusMenu itemKey={itemKey}>
         <Button className={fullWidth}>Adicionar à biblioteca</Button>
       </StatusMenu>

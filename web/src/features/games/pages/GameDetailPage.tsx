@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
+import { CommentsSection } from '@/features/opinions/components/CommentsSection';
+import { itemKeyFor } from '@/features/library/statuses';
 import { ApiError } from '@/shared/api/client';
 import { ErrorAlert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
@@ -8,8 +10,9 @@ import { StateMessage } from '@/shared/ui/state-message';
 import { GameGallery } from '../components/GameGallery';
 import { GamePanel } from '../components/GamePanel';
 import { gameQuery } from '../hooks/games-queries';
+import { isPublished } from '../published';
 
-/** Detalhe do jogo (Figma T4 e M4); reações, comentários e biblioteca entram nas telas de opiniões. */
+/** Detalhe do jogo (Figma T4 e M4): galeria, painel, descrição e comentários. */
 export function GameDetailPage() {
   const { gameId = '' } = useParams();
   const { data: game, error, isPending, refetch } = useQuery(gameQuery(gameId));
@@ -63,6 +66,14 @@ export function GameDetailPage() {
             {game.description}
           </p>
         </section>
+        {isPublished(game) && (
+          <div className="border-t pt-6">
+            <CommentsSection
+              itemKey={itemKeyFor('game', game.id)}
+              devUsername={game.dev.username}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
