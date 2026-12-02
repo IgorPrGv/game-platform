@@ -3,6 +3,8 @@ import type { Offer, SessionUser } from '@/shared/api/client';
 export interface MockAccount extends SessionUser {
   email: string;
   password: string;
+  bio: string;
+  avatarMediaId?: string;
 }
 
 /** Contas de teste das simulações. Só existem no navegador, no modo simulado e nos testes. */
@@ -14,6 +16,7 @@ export const seedAccounts: MockAccount[] = [
     email: 'nina@example.com',
     password: 'jogadora-teste',
     roles: ['player'],
+    bio: 'Jogo de tudo um pouco, mas volto sempre para os roguelikes.',
   },
   {
     id: '6730c0a1f0d898f00ceae902',
@@ -22,6 +25,7 @@ export const seedAccounts: MockAccount[] = [
     email: 'cajueiro@example.com',
     password: 'dev-teste-123',
     roles: ['player', 'dev'],
+    bio: 'Estúdio pequeno de Fortaleza fazendo jogos de plataforma.',
   },
 ];
 

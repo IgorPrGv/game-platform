@@ -15,7 +15,7 @@ describe('rotas', () => {
     ['/jogos/abc', 'Detalhe do jogo'],
     ['/cadastro', 'Criar conta'],
     ['/entrar', 'Entrar'],
-    ['/perfil/nina', 'Perfil'],
+    ['/perfil/nina', 'Nina'],
   ])('%s abre a página pública "%s"', async (path, name) => {
     renderRoutes(path);
 

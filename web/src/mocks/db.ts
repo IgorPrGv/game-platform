@@ -1,4 +1,4 @@
-import type { SessionUser } from '@/shared/api/client';
+import type { ApiSchemas, PublicProfile, SessionUser } from '@/shared/api/client';
 import { seedAccounts, seedOffers, type MockAccount } from './data';
 
 const SESSION_KEY = 'mock-session';
@@ -22,27 +22,75 @@ const storage = {
   },
 };
 
-function toSessionUser({ id, username, displayName, roles, avatarUrl }: MockAccount): SessionUser {
-  return { id, username, displayName, roles, ...(avatarUrl && { avatarUrl }) };
+type Media = ApiSchemas['Media'];
+
+/** Mídia simulada: o "S3" guarda o arquivo como data URL e o processamento termina em `readyAt`. */
+interface MockMedia {
+  id: string;
+  ownerId: string;
+  purpose: Media['purpose'];
+  contentType: string;
+  uploaded: boolean;
+  /** Arquivo recebido não começa como JPEG nem PNG. */
+  invalid: boolean;
+  dataUrl?: string;
+  readyAt?: number;
 }
 
-/** Estado em memória das simulações: contas, sessão atual (o "cookie") e ofertas. */
+const newId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 24);
+
+/** Tempo simulado do processamento da imagem; os testes zeram. */
+const DEFAULT_PROCESSING_MS = 2_000;
+
+/** Estado em memória das simulações: contas, sessão atual (o "cookie"), mídias e ofertas. */
 export const mockDb = {
   accounts: structuredClone(seedAccounts),
   offers: structuredClone(seedOffers),
+  media: new Map<string, MockMedia>(),
   sessionId: storage.get(),
   offersAvailable: true,
+  processingMs: DEFAULT_PROCESSING_MS,
 
   reset() {
     this.accounts = structuredClone(seedAccounts);
     this.offers = structuredClone(seedOffers);
+    this.media = new Map();
     this.offersAvailable = true;
+    this.processingMs = DEFAULT_PROCESSING_MS;
     this.signOut();
   },
 
+  currentAccount() {
+    return this.accounts.find(({ id }) => id === this.sessionId) ?? null;
+  },
+
   currentUser(): SessionUser | null {
-    const account = this.accounts.find(({ id }) => id === this.sessionId);
-    return account ? toSessionUser(account) : null;
+    const account = this.currentAccount();
+    return account ? this.toSessionUser(account) : null;
+  },
+
+  avatarUrl(account: MockAccount) {
+    return account.avatarMediaId ? this.media.get(account.avatarMediaId)?.dataUrl : undefined;
+  },
+
+  toSessionUser(account: MockAccount): SessionUser {
+    const { id, username, displayName, roles } = account;
+    const avatarUrl = this.avatarUrl(account);
+    return { id, username, displayName, roles, ...(avatarUrl && { avatarUrl }) };
+  },
+
+  publicProfile(username: string): PublicProfile | null {
+    const account = this.accounts.find((item) => item.username === username.toLowerCase());
+    if (!account) return null;
+    const avatarUrl = this.avatarUrl(account);
+    return {
+      username: account.username,
+      displayName: account.displayName,
+      bio: account.bio,
+      ...(avatarUrl && { avatarUrl }),
+      // O contrato só manda a lista de jogos para quem tem o papel de desenvolvedor.
+      ...(account.roles.includes('dev') && { games: [] }),
+    };
   },
 
   signIn(username: string) {
@@ -50,7 +98,7 @@ export const mockDb = {
     if (!account) throw new Error(`Conta simulada inexistente: ${username}`);
     this.sessionId = account.id;
     storage.set(account.id);
-    return toSessionUser(account);
+    return this.toSessionUser(account);
   },
 
   signOut() {
@@ -63,16 +111,64 @@ export const mockDb = {
     return this.accounts.find(({ username, email }) => username === value || email === value);
   },
 
-  register(account: Omit<MockAccount, 'id' | 'displayName' | 'roles'> & { asDev?: boolean }) {
+  register(account: Pick<MockAccount, 'username' | 'email' | 'password'> & { asDev?: boolean }) {
     const created: MockAccount = {
-      id: crypto.randomUUID().replaceAll('-', '').slice(0, 24),
+      id: newId(),
       username: account.username.toLowerCase(),
       displayName: account.username.toLowerCase(),
       email: account.email.toLowerCase(),
       password: account.password,
       roles: account.asDev ? ['player', 'dev'] : ['player'],
+      bio: '',
     };
     this.accounts.push(created);
     return this.signIn(created.username);
   },
+
+  deleteAccount(id: string) {
+    this.accounts = this.accounts.filter((account) => account.id !== id);
+    for (const [mediaId, item] of this.media) if (item.ownerId === id) this.media.delete(mediaId);
+    this.signOut();
+  },
+
+  createMedia(ownerId: string, purpose: Media['purpose'], contentType: string) {
+    const item: MockMedia = {
+      id: newId(),
+      ownerId,
+      purpose,
+      contentType,
+      uploaded: false,
+      invalid: false,
+    };
+    this.media.set(item.id, item);
+    return item;
+  },
+
+  /** O arquivo chegou ao "S3": começa o processamento simulado. */
+  receiveUpload(mediaId: string, bytes: Uint8Array) {
+    const item = this.media.get(mediaId);
+    if (!item) return false;
+    const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+    const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    item.uploaded = true;
+    item.invalid = !png && !jpeg;
+    item.dataUrl = `data:${png ? 'image/png' : 'image/jpeg'};base64,${toBase64(bytes)}`;
+    item.readyAt = Date.now() + this.processingMs;
+    return true;
+  },
+
+  mediaView(item: MockMedia): Media {
+    const base = { id: item.id, purpose: item.purpose };
+    if (!item.uploaded || Date.now() < (item.readyAt ?? 0)) return { ...base, status: 'pending' };
+    if (item.invalid) return { ...base, status: 'rejected', reason: 'invalid_image' };
+    return { ...base, status: 'ready', url: item.dataUrl, thumbUrl: item.dataUrl };
+  },
 };
+
+function toBase64(bytes: Uint8Array) {
+  let binary = '';
+  for (let start = 0; start < bytes.length; start += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+  }
+  return btoa(binary);
+}

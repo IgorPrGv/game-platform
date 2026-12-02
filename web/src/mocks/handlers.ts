@@ -86,6 +86,140 @@ export const authHandlers = [
   }),
 ];
 
+export const profileHandlers = [
+  http.post(route('/api/v1/auth/dev'), () => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    if (!account.roles.includes('dev')) account.roles.push('dev');
+    return HttpResponse.json(mockDb.toSessionUser(account));
+  }),
+
+  http.get(route('/api/v1/users/{username}'), ({ params }) => {
+    const profile = mockDb.publicProfile(String(params.username));
+    return profile
+      ? HttpResponse.json(profile)
+      : problem(404, 'not_found', 'Recurso não encontrado.');
+  }),
+
+  http.patch(route('/api/v1/me'), async ({ request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const body = await readJson(request);
+
+    if (body.displayName !== undefined) {
+      const name = text(body.displayName).trim();
+      if (name.length < 1 || name.length > 40) return invalid('displayName', 'Nome inválido');
+      account.displayName = name;
+    }
+    if (body.bio !== undefined) {
+      const bio = text(body.bio);
+      if (bio.length > 280) return invalid('bio', 'Bio longa demais');
+      account.bio = bio;
+    }
+    if (body.avatarMediaId === null) delete account.avatarMediaId;
+    else if (body.avatarMediaId !== undefined) {
+      const item = mockDb.media.get(text(body.avatarMediaId));
+      if (!item || item.ownerId !== account.id || item.purpose !== 'avatar') {
+        return problem(404, 'not_found', 'Recurso não encontrado.');
+      }
+      if (mockDb.mediaView(item).status !== 'ready') {
+        return problem(409, 'invalid_state', 'A mídia ainda não está pronta.');
+      }
+      account.avatarMediaId = item.id;
+    }
+    return HttpResponse.json(mockDb.toSessionUser(account));
+  }),
+
+  http.delete(route('/api/v1/me'), () => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    mockDb.deleteAccount(account.id);
+    return new HttpResponse(null, { status: 204 });
+  }),
+];
+
+/** Rota que faz o papel do bucket: recebe o POST multipart assinado, como o S3. */
+const MOCK_BUCKET_PATH = '/mock-s3/';
+
+export const mediaHandlers = [
+  http.post(route('/api/v1/media/uploads'), async ({ request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const body = await readJson(request);
+    const contentType = text(body.contentType);
+    const purpose = text(body.purpose);
+    const size = typeof body.sizeBytes === 'number' ? body.sizeBytes : 0;
+    if (purpose !== 'avatar') return problem(501, 'not_implemented', 'Simulação só de avatar.');
+    if (contentType !== 'image/jpeg' && contentType !== 'image/png') {
+      return invalid('contentType', 'Tipo de arquivo inválido');
+    }
+    if (size < 1 || size > 5_242_880) return invalid('sizeBytes', 'Tamanho inválido');
+
+    const item = mockDb.createMedia(account.id, purpose, contentType);
+    return HttpResponse.json(
+      {
+        mediaId: item.id,
+        upload: {
+          url: new URL(MOCK_BUCKET_PATH, request.url).href,
+          fields: { key: `quarantine/avatar/${item.id}`, 'Content-Type': contentType },
+        },
+        expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+      },
+      { status: 201 },
+    );
+  }),
+
+  http.get(route('/api/v1/media/{id}'), ({ params }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const item = mockDb.media.get(String(params.id));
+    if (!item || item.ownerId !== account.id) {
+      return problem(404, 'not_found', 'Recurso não encontrado.');
+    }
+    return HttpResponse.json(mockDb.mediaView(item));
+  }),
+
+  http.post(`*${MOCK_BUCKET_PATH}`, async ({ request }) => {
+    const parts = await readMultipart(request);
+    const key = parts.get('key');
+    const file = parts.get('file');
+    const mediaId = key ? new TextDecoder().decode(key).split('/').at(-1) : undefined;
+    if (!mediaId || !file) return new HttpResponse(null, { status: 400 });
+    const stored = mockDb.receiveUpload(mediaId, file);
+    return new HttpResponse(null, { status: stored ? 204 : 403 });
+  }),
+];
+
+/**
+ * Lê um corpo multipart em bytes, campo a campo. Evita `request.formData()`, que nos testes
+ * monta o arquivo com o `File` do jsdom e falha; assim o bucket simulado funciona nos dois lados.
+ */
+async function readMultipart(request: Request) {
+  const boundary = /boundary=(?:"([^"]+)"|([^;]+))/.exec(request.headers.get('Content-Type') ?? '');
+  const parts = new Map<string, Uint8Array>();
+  if (!boundary) return parts;
+
+  // Um caractere por byte (não serve o TextDecoder 'latin1', que é windows-1252 e troca
+  // bytes como o 0x89 do PNG), então dá para fatiar o texto e voltar aos bytes.
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  let body = '';
+  for (let start = 0; start < bytes.length; start += 0x8000) {
+    body += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+  }
+  for (const chunk of body.split(`--${boundary[1] ?? boundary[2]}`)) {
+    const split = chunk.indexOf('\r\n\r\n');
+    if (split === -1) continue;
+    const name = /name="([^"]*)"/.exec(chunk.slice(0, split))?.[1];
+    const content = chunk.slice(split + 4).replace(/\r\n$/, '');
+    if (name)
+      parts.set(
+        name,
+        Uint8Array.from(content, (char) => char.charCodeAt(0)),
+      );
+  }
+  return parts;
+}
+
 export const offersHandlers = [
   http.get(route('/api/v1/offers'), ({ request }) => {
     if (!mockDb.offersAvailable) {
@@ -128,4 +262,10 @@ const notImplemented = http.all('/api/*', () =>
   problem(501, 'not_implemented', 'Esta rota ainda não foi implementada.'),
 );
 
-export const handlers = [...authHandlers, ...offersHandlers, notImplemented];
+export const handlers = [
+  ...authHandlers,
+  ...profileHandlers,
+  ...mediaHandlers,
+  ...offersHandlers,
+  notImplemented,
+];

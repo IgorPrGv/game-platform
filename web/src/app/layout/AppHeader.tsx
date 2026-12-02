@@ -137,6 +137,9 @@ function AccountMenu({ user, onSignOut }: AppHeaderProps & { user: SessionUser }
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild>
+          <Link to={`/perfil/${user.username}`}>Meu perfil</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link to="/conta">Minha conta</Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onSignOut}>Sair</DropdownMenuItem>

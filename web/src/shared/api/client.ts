@@ -6,6 +6,9 @@ export type SessionUser = ApiSchemas['SessionUser'];
 export type Offer = ApiSchemas['Offer'];
 export type OffersPage = ApiSchemas['OffersPage'];
 export type Problem = ApiSchemas['Problem'];
+export type PublicProfile = ApiSchemas['PublicProfile'];
+export type Media = ApiSchemas['Media'];
+export type UploadTicket = ApiSchemas['MediaUploadTicket'];
 
 /** Cliente tipado pelo contrato. Os caminhos já trazem `/api/v1`; a API fica na mesma origem. */
 export const api = createClient<paths>({
