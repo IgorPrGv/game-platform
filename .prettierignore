@@ -5,3 +5,5 @@ coverage
 package-lock.json
 api/openapi.json
 infra/.terraform
+web/src/shared/api/schema.d.ts
+web/public/mockServiceWorker.js

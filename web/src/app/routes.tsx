@@ -11,15 +11,14 @@ import { OfferDetailPage } from '@/features/offers/pages/OfferDetailPage';
 import { OffersPage } from '@/features/offers/pages/OffersPage';
 import { AccountPage } from '@/features/profile/pages/AccountPage';
 import { PublicProfilePage } from '@/features/profile/pages/PublicProfilePage';
+import { RequireSession } from '@/shared/session/RequireSession';
 import { ErrorPage } from './errors/ErrorPage';
 import { NotFoundPage } from './errors/NotFoundPage';
 import { AppLayout } from './layout/AppLayout';
 
 export const routes: RouteObject[] = [
   {
-    // A sessão real (GET /api/v1/auth/me) entra com o cliente da API; até lá, visitante.
-    // As rotas protegidas (biblioteca, conta, dev) passam a exigir sessão junto com ela.
-    element: <AppLayout user={null} />,
+    element: <AppLayout />,
     errorElement: <ErrorPage />, // falha no próprio layout
     children: [
       {
@@ -31,12 +30,22 @@ export const routes: RouteObject[] = [
           { path: '/jogos/:gameId', element: <GameDetailPage /> },
           { path: '/cadastro', element: <RegisterPage /> },
           { path: '/entrar', element: <LoginPage /> },
-          { path: '/biblioteca', element: <LibraryPage /> },
-          { path: '/conta', element: <AccountPage /> },
           { path: '/perfil/:username', element: <PublicProfilePage /> },
-          { path: '/dev/jogos', element: <MyGamesPage /> },
-          { path: '/dev/jogos/novo', element: <NewGamePage /> },
-          { path: '/dev/jogos/:gameId', element: <EditGamePage /> },
+          {
+            element: <RequireSession />,
+            children: [
+              { path: '/biblioteca', element: <LibraryPage /> },
+              { path: '/conta', element: <AccountPage /> },
+            ],
+          },
+          {
+            element: <RequireSession role="dev" />,
+            children: [
+              { path: '/dev/jogos', element: <MyGamesPage /> },
+              { path: '/dev/jogos/novo', element: <NewGamePage /> },
+              { path: '/dev/jogos/:gameId', element: <EditGamePage /> },
+            ],
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
