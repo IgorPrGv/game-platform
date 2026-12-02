@@ -9,6 +9,12 @@ const environmentSchema = z
     AWS_REGION: z.string().trim().min(1).default('us-east-1'),
     DYNAMODB_TABLE: z.string().trim().min(1).default('offers'),
     DYNAMODB_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+    S3_BUCKET: z.string().trim().min(1).default('app-data'),
+    S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+    S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).optional(),
+    SQS_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+    SQS_QUEUE_URL: z.url({ protocol: /^https?$/ }).optional(),
+    MEDIA_WORKER_ENABLED: z.enum(['true', 'false']).optional(),
     MONGO_URL: z.string().regex(/^mongodb(?:\+srv)?:\/\/\S+$/),
     JWT_SECRET: z.string().min(32).regex(/^\S+$/),
     ORIGIN_SECRET: z.string().regex(/^\S+$/).optional(),
@@ -37,6 +43,14 @@ export const apiConfig = registerAs('api', () => {
     awsRegion: env.AWS_REGION,
     dynamoTable: env.DYNAMODB_TABLE,
     dynamoEndpoint: env.DYNAMODB_ENDPOINT,
+    s3Bucket: env.S3_BUCKET,
+    s3Endpoint: env.S3_ENDPOINT,
+    s3ForcePathStyle: env.S3_FORCE_PATH_STYLE === 'true',
+    sqsEndpoint: env.SQS_ENDPOINT,
+    sqsQueueUrl: env.SQS_QUEUE_URL,
+    mediaWorkerEnabled: env.MEDIA_WORKER_ENABLED
+      ? env.MEDIA_WORKER_ENABLED === 'true'
+      : env.NODE_ENV !== 'test',
     originSecret: env.ORIGIN_SECRET,
   };
 });

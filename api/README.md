@@ -25,3 +25,18 @@ node --env-file=.env --input-type=module -e '
 ```
 
 O teste usa um banco temporário com nome próprio e o apaga ao terminar.
+
+## Upload de mídia
+
+O Compose fornece `S3_ENDPOINT`, `S3_BUCKET`, `S3_FORCE_PATH_STYLE`, `SQS_ENDPOINT` e `SQS_QUEUE_URL` no `.env`. Na AWS, configure o bucket e a URL da fila e deixe os endpoints do SDK no padrão. A API consome a fila por long polling e marca uploads pendentes há 15 minutos como indisponíveis. Use `MEDIA_WORKER_ENABLED=false` para desativar o consumidor e a expiração nessa instância. O consumidor inicia desativado em `NODE_ENV=test`, salvo configuração explícita.
+
+O cliente chama `POST /api/v1/media/uploads` com a sessão e envia o formulário multipart para a URL retornada. Acrescente o arquivo depois dos campos assinados. Consulte `GET /api/v1/media/{id}` para acompanhar o estado. Para selecionar um avatar aprovado, envie `{ "avatarMediaId": "..." }` a `PATCH /api/v1/me`.
+
+Para rodar o teste de integração com MongoDB, SeaweedFS, ElasticMQ e a Lambda, suba o Compose e execute na raiz:
+
+```bash
+npm --prefix functions ci
+npm --prefix functions run build:media
+npm --prefix api run build
+TEST_MEDIA_COMPOSE=true node --env-file=.env --test api/test/media.test.mjs
+```
