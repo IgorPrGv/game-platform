@@ -1,7 +1,8 @@
 import { Menu, Search } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
-import { isDeveloper, type SessionUser } from '@/shared/lib/session';
+import type { SessionUser } from '@/shared/api/client';
+import { isDeveloper } from '@/shared/session/session-query';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import {

@@ -1,13 +1,11 @@
 import { render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Loading } from '@/shared/ui/loading';
+import { renderRoutes } from '@/test/render';
 import { routes } from '../routes';
 
-function renderAt(path: string, routeList: RouteObject[] = routes) {
-  const router = createMemoryRouter(routeList, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-}
+const renderAt = (path: string, routeList: RouteObject[] = routes) => renderRoutes(path, routeList);
 
 /** Copia as rotas reais trocando a página inicial por uma que falha. */
 function withBrokenHome(): RouteObject[] {

@@ -1,13 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { fireEvent, screen } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { routes } from './routes';
-
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-  return router;
-}
+import { mockDb } from '@/mocks/db';
+import { server } from '@/mocks/node';
+import { renderRoutes } from '@/test/render';
 
 const title = (name: string) => screen.findByRole('heading', { level: 1, name });
 
@@ -19,20 +15,76 @@ describe('rotas', () => {
     ['/jogos/abc', 'Detalhe do jogo'],
     ['/cadastro', 'Cadastro'],
     ['/entrar', 'Entrar'],
-    ['/biblioteca', 'Biblioteca'],
-    ['/conta', 'Minha conta'],
     ['/perfil/nina', 'Perfil'],
-    ['/dev/jogos', 'Meus jogos'],
-    ['/dev/jogos/novo', 'Novo jogo'],
-    ['/dev/jogos/abc', 'Editar jogo'],
-  ])('%s abre a página "%s"', async (path, name) => {
-    renderAt(path);
+  ])('%s abre a página pública "%s"', async (path, name) => {
+    renderRoutes(path);
 
     expect(await title(name)).toBeInTheDocument();
   });
 
+  it.each([
+    ['/biblioteca', 'Biblioteca'],
+    ['/conta', 'Minha conta'],
+    ['/dev/jogos', 'Meus jogos'],
+    ['/dev/jogos/novo', 'Novo jogo'],
+    ['/dev/jogos/abc', 'Editar jogo'],
+  ])('%s abre "%s" para quem tem sessão de desenvolvedor', async (path, name) => {
+    mockDb.signIn('cajueiro');
+    renderRoutes(path);
+
+    expect(await title(name)).toBeInTheDocument();
+  });
+
+  it('leva o visitante ao login, guardando a página pedida', async () => {
+    const { router } = renderRoutes('/biblioteca?status=wishlist');
+
+    expect(await title('Entrar')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/entrar');
+    expect(router.state.location.search).toBe(
+      `?voltar=${encodeURIComponent('/biblioteca?status=wishlist')}`,
+    );
+  });
+
+  it('bloqueia as páginas de desenvolvedor para o jogador', async () => {
+    mockDb.signIn('nina');
+    renderRoutes('/dev/jogos');
+
+    expect(await title('Página exclusiva para desenvolvedores')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir para minha conta' })).toHaveAttribute(
+      'href',
+      '/conta',
+    );
+  });
+
+  it('oferece tentar de novo quando a sessão não pode ser verificada', async () => {
+    server.use(http.get('/api/v1/auth/me', () => HttpResponse.error()));
+    renderRoutes('/conta');
+
+    expect(await title('Não foi possível verificar a sessão')).toBeInTheDocument();
+
+    server.resetHandlers();
+    mockDb.signIn('nina');
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+    expect(await title('Minha conta')).toBeInTheDocument();
+  });
+
+  it('sair de uma página protegida volta às ofertas, sem pedir login', async () => {
+    mockDb.signIn('nina');
+    const { router } = renderRoutes('/conta');
+
+    const account = await screen.findByRole('button', { name: 'Conta de Nina' });
+    fireEvent.pointerDown(account, { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sair' }));
+
+    expect(await title('Ofertas')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.search).toBe('');
+  });
+
   it('navega pelo cabeçalho sem recarregar a página', async () => {
-    renderAt('/');
+    renderRoutes('/');
 
     fireEvent.click(screen.getByRole('link', { name: 'Catálogo' }));
 
@@ -40,7 +92,7 @@ describe('rotas', () => {
   });
 
   it('leva a busca do cabeçalho ao catálogo com o termo', async () => {
-    const router = renderAt('/');
+    const { router } = renderRoutes('/');
 
     const search = screen.getByRole('searchbox', { name: 'Buscar jogos' });
     fireEvent.change(search, { target: { value: ' cajueiro run ' } });
