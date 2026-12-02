@@ -10,7 +10,7 @@ const title = (name: string) => screen.findByRole('heading', { level: 1, name })
 describe('rotas', () => {
   it.each([
     ['/', 'Ofertas'],
-    ['/ofertas/367520', 'Detalhe da oferta'],
+    ['/ofertas/367520', 'Hollow Knight'],
     ['/jogos', 'Catálogo'],
     ['/jogos/abc', 'Detalhe do jogo'],
     ['/cadastro', 'Criar conta'],
