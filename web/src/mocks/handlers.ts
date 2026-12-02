@@ -1,7 +1,7 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import type { OffersPage, Problem } from '@/shared/api/client';
 import type { paths } from '@/shared/api/schema';
-import { offersUpdatedAt, type GameGenre } from './data';
+import { offersUpdatedAt, type GameGenre, type LibraryStatus } from './data';
 import { mockDb, toBase64 } from './db';
 
 /** Caminho do contrato no formato do MSW: só aceita rotas que existem no `openapi.json`. */
@@ -337,6 +337,83 @@ export const gamesHandlers = [
   }),
 ];
 
+const LIBRARY_STATUSES: LibraryStatus[] = ['wishlist', 'owned', 'playing', 'done'];
+const ITEM_KEY = /^(?:offer:\d+|game:[^/\s]+)$/;
+
+export const libraryHandlers = [
+  http.get(route('/api/v1/library'), ({ request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const params = new URL(request.url).searchParams;
+    const page = Number(params.get('page') ?? 1);
+    const pageSize = Number(params.get('pageSize') ?? 20);
+    const status = params.get('status');
+    const kind = params.get('kind');
+    if (!Number.isInteger(page) || page < 1) return invalid('page', 'Página inválida');
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50) {
+      return invalid('pageSize', 'Tamanho de página inválido');
+    }
+    if (status !== null && !LIBRARY_STATUSES.includes(status as LibraryStatus)) {
+      return invalid('status', 'Estado inválido');
+    }
+    if (kind !== null && kind !== 'offer' && kind !== 'game')
+      return invalid('kind', 'Tipo inválido');
+
+    // Mais recentes primeiro, pela última mudança (índice {userId, status, updatedAt}).
+    const found = mockDb.library
+      .filter(
+        (entry) =>
+          entry.userId === account.id &&
+          (!status || entry.status === status) &&
+          (!kind || entry.itemKey.startsWith(`${kind}:`)),
+      )
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return HttpResponse.json({
+      items: found
+        .slice((page - 1) * pageSize, page * pageSize)
+        .map((entry) => mockDb.libraryItem(entry)),
+      page,
+      pageSize,
+      total: found.length,
+    });
+  }),
+
+  http.put(route('/api/v1/library/items/{itemKey}'), async ({ params, request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const itemKey = String(params.itemKey);
+    const status = text((await readJson(request)).status) as LibraryStatus;
+    if (!ITEM_KEY.test(itemKey)) return invalid('itemKey', 'Item inválido');
+    if (!LIBRARY_STATUSES.includes(status)) return invalid('status', 'Estado inválido');
+
+    const now = new Date().toISOString();
+    const existing = mockDb.library.find(
+      (entry) => entry.userId === account.id && entry.itemKey === itemKey,
+    );
+    if (existing) {
+      // Mudar o estado vale mesmo com a oferta expirada ou o jogo excluído.
+      existing.status = status;
+      existing.updatedAt = now;
+      return HttpResponse.json(mockDb.libraryItem(existing));
+    }
+
+    const target = mockDb.libraryTarget(itemKey);
+    if (!target) return problem(404, 'not_found', 'Recurso não encontrado.');
+    const entry = { userId: account.id, itemKey, ...target, status, addedAt: now, updatedAt: now };
+    mockDb.library.push(entry);
+    return HttpResponse.json(mockDb.libraryItem(entry));
+  }),
+
+  http.delete(route('/api/v1/library/items/{itemKey}'), ({ params }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    mockDb.library = mockDb.library.filter(
+      (entry) => !(entry.userId === account.id && entry.itemKey === params.itemKey),
+    );
+    return new HttpResponse(null, { status: 204 });
+  }),
+];
+
 /** Rotas do contrato ainda sem simulação respondem como os esboços da API. */
 const notImplemented = http.all('/api/*', () =>
   problem(501, 'not_implemented', 'Esta rota ainda não foi implementada.'),
@@ -348,5 +425,6 @@ export const handlers = [
   ...mediaHandlers,
   ...offersHandlers,
   ...gamesHandlers,
+  ...libraryHandlers,
   notImplemented,
 ];

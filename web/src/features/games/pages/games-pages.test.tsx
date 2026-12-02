@@ -13,6 +13,10 @@ const cardTitles = async () => {
     .map((heading) => heading.textContent);
 };
 
+/** O menu do Radix abre no `pointerdown` com o botão principal. */
+const openMenu = (trigger: HTMLElement) =>
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+
 const CASTANHA = '6740b0a1f0d898f00ceae101';
 const CRIPTA = '6740b0a1f0d898f00ceae106';
 const SECRETO = '6740b0a1f0d898f00ceae199';
@@ -162,17 +166,49 @@ describe('detalhe do jogo', () => {
     expect(mockDb.games.find(({ id }) => id === CASTANHA)?.downloadCount).toBe(3401);
   });
 
-  it('avisa quando o jogo não está na biblioteca', async () => {
+  it('avisa quando o jogo saiu da biblioteca antes do download', async () => {
     const save = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     mockDb.signIn('nina');
-    renderRoutes(`/jogos/${CRIPTA}`);
+    renderRoutes(`/jogos/${CASTANHA}`);
+    const button = await screen.findByRole('button', { name: 'Baixar v1.2' });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Baixar v1.4' }));
+    mockDb.library = [];
+    fireEvent.click(button);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Adicione o jogo à biblioteca para baixar.',
     );
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('adiciona à biblioteca escolhendo o estado e libera o download', async () => {
+    mockDb.signIn('nina');
+    renderRoutes(`/jogos/${CRIPTA}`);
+
+    openMenu(await screen.findByRole('button', { name: 'Adicionar à biblioteca' }));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Desejo' }));
+
+    expect(await screen.findByRole('button', { name: 'Baixar v1.4' })).toBeInTheDocument();
+    expect(screen.getByText('Na sua biblioteca:')).toHaveTextContent('Desejo');
+    expect(mockDb.inLibrary(mockDb.sessionId!, `game:${CRIPTA}`)).toBe(true);
+  });
+
+  it('muda o estado e remove da biblioteca pelo painel', async () => {
+    mockDb.signIn('nina');
+    renderRoutes(`/jogos/${CASTANHA}`);
+    expect(await screen.findByText('Na sua biblioteca:')).toHaveTextContent('Jogando');
+
+    openMenu(screen.getByRole('button', { name: 'Mudar estado' }));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Zerado' }));
+    await waitFor(() => expect(screen.getByText('Na sua biblioteca:')).toHaveTextContent('Zerado'));
+
+    openMenu(screen.getByRole('button', { name: 'Mudar estado' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remover da biblioteca' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Adicionar à biblioteca' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Baixar v1.2' })).not.toBeInTheDocument();
   });
 
   it('esconde o jogo em análise de quem não é o dono', async () => {
@@ -187,7 +223,7 @@ describe('detalhe do jogo', () => {
     renderRoutes(`/jogos/${SECRETO}`);
 
     expect(await title('Projeto Secreto')).toBeInTheDocument();
-    expect(screen.getByText('Ainda sem versão para baixar.')).toBeInTheDocument();
+    expect(await screen.findByText('Ainda sem versão para baixar.')).toBeInTheDocument();
     expect(screen.getByText('Ainda sem avaliações')).toBeInTheDocument();
   });
 });

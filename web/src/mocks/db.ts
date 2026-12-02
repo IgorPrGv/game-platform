@@ -2,6 +2,7 @@ import type {
   ApiSchemas,
   Game,
   GameSummary,
+  LibraryItem,
   PublicProfile,
   SessionUser,
 } from '@/shared/api/client';
@@ -14,6 +15,7 @@ import {
   type GameGenre,
   type MockAccount,
   type MockGame,
+  type MockLibraryEntry,
 } from './data';
 
 const SESSION_KEY = 'mock-session';
@@ -247,6 +249,36 @@ export const mockDb = {
 
   inLibrary(userId: string, itemKey: string) {
     return this.library.some((item) => item.userId === userId && item.itemKey === itemKey);
+  },
+
+  /** Jogo excluído ou fora do catálogo fica marcado; oferta expirada não (seção 3.6 do contrato). */
+  libraryItem(entry: MockLibraryEntry): LibraryItem {
+    const [kind, refId] = entry.itemKey.split(':') as [LibraryItem['kind'], string];
+    const unavailable =
+      kind === 'game' &&
+      !this.games.some((game) => game.id === refId && game.status === 'published');
+    return {
+      itemKey: entry.itemKey,
+      kind,
+      refId,
+      title: entry.title,
+      ...(entry.thumbUrl && { thumbUrl: entry.thumbUrl }),
+      status: entry.status,
+      unavailable,
+      addedAt: entry.addedAt,
+    };
+  },
+
+  /** Título e miniatura de quem pode entrar na biblioteca agora; `undefined` se não existe. */
+  libraryTarget(itemKey: string) {
+    const [kind, refId] = itemKey.split(':');
+    if (kind === 'offer') {
+      const offer = this.offers.find(({ steamAppID }) => steamAppID === refId);
+      return offer && { title: offer.title, thumbUrl: offer.thumbUrl };
+    }
+    const game = this.games.find(({ id }) => id === refId);
+    if (!game || game.status !== 'published') return undefined;
+    return { title: game.title, thumbUrl: gameArt(game.title, game.hue) };
   },
 
   mediaView(item: MockMedia): Media {

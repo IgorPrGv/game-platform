@@ -6,14 +6,18 @@ import { useSession } from '@/shared/session/use-session';
 import { ErrorAlert } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Skeleton } from '@/shared/ui/skeleton';
 import { UserAvatar } from '@/shared/ui/user-avatar';
+import { StatusMenu } from '@/features/library/components/StatusMenu';
+import { useLibraryEntry } from '@/features/library/hooks/library-queries';
+import { itemKeyFor, statusLabel } from '@/features/library/statuses';
 import { genreLabel } from '../genres';
 import { downloadErrorMessage, useGameDownload } from '../hooks/use-game-download';
 import { positiveShare, ratingTone, reviewsLabel } from '../rating';
 
 const separator = <hr className="w-full border-border" />;
 
-/** Painel do jogo (Figma T4): título, selos, dev, avaliação e download. */
+/** Painel do jogo (Figma T4): título, selos, dev, avaliação, biblioteca e download. */
 export function GamePanel({ game }: { game: Game }) {
   const rating = positiveShare(game.likes, game.dislikes);
   const version = game.currentVersion;
@@ -62,36 +66,73 @@ export function GamePanel({ game }: { game: Game }) {
       </p>
       {separator}
 
-      {version ? (
-        <DownloadAction gameId={game.id} label={version.label} />
-      ) : (
-        <p className="text-sm leading-5 text-muted-foreground">Ainda sem versão para baixar.</p>
-      )}
+      <GameActions game={game} />
       <p className="text-xs leading-4 text-muted-foreground">{facts.join(' · ')}</p>
     </div>
   );
 }
 
-function DownloadAction({ gameId, label }: { gameId: string; label: string }) {
+const fullWidth = 'h-8 w-full rounded-lg';
+const noVersion = (
+  <p className="text-sm leading-5 text-muted-foreground">Ainda sem versão para baixar.</p>
+);
+
+/**
+ * Biblioteca e download: sem sessão, entrar; fora da biblioteca, adicionar;
+ * na biblioteca, o estado, "Baixar" e "Mudar estado" (RF-JOG-10 exige o jogo na biblioteca).
+ */
+function GameActions({ game }: { game: Game }) {
   const { user } = useSession();
   const { pathname } = useLocation();
-  const download = useGameDownload(gameId);
+  const itemKey = itemKeyFor('game', game.id);
+  const { entry, isLoading } = useLibraryEntry(itemKey);
+  const version = game.currentVersion;
 
   if (!user) {
+    if (!version) return noVersion;
     return (
-      <Button asChild className="h-8 w-full rounded-lg">
+      <Button asChild className={fullWidth}>
         <Link to={`/entrar?${new URLSearchParams({ voltar: pathname })}`}>Entrar para baixar</Link>
       </Button>
     );
   }
 
+  if (isLoading) return <Skeleton className="h-8 w-full rounded-lg" />;
+
+  if (!entry) {
+    // O dono vê o próprio jogo em análise, que ainda não pode entrar em bibliotecas.
+    const published = game.status === undefined || game.status === 'published';
+    return published ? (
+      <StatusMenu itemKey={itemKey}>
+        <Button className={fullWidth}>Adicionar à biblioteca</Button>
+      </StatusMenu>
+    ) : (
+      noVersion
+    );
+  }
+
+  return (
+    <>
+      <p className="flex items-center gap-2 text-sm leading-5 text-muted-foreground">
+        Na sua biblioteca:
+        <Badge variant="primary">{statusLabel(entry.status)}</Badge>
+      </p>
+      {version ? <DownloadAction gameId={game.id} label={version.label} /> : noVersion}
+      <StatusMenu itemKey={itemKey} current={entry.status}>
+        <Button variant="outline" className={fullWidth}>
+          Mudar estado
+        </Button>
+      </StatusMenu>
+    </>
+  );
+}
+
+function DownloadAction({ gameId, label }: { gameId: string; label: string }) {
+  const download = useGameDownload(gameId);
+
   return (
     <div className="flex flex-col gap-2">
-      <Button
-        className="h-8 w-full rounded-lg"
-        disabled={download.isPending}
-        onClick={() => download.mutate()}
-      >
+      <Button className={fullWidth} disabled={download.isPending} onClick={() => download.mutate()}>
         {download.isPending ? 'Preparando download…' : `Baixar v${label}`}
       </Button>
       {download.isError && <ErrorAlert>{downloadErrorMessage(download.error)}</ErrorAlert>}

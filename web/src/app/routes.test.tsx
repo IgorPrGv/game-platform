@@ -23,7 +23,7 @@ describe('rotas', () => {
   });
 
   it.each([
-    ['/biblioteca', 'Biblioteca'],
+    ['/biblioteca', 'Minha biblioteca'],
     ['/conta', 'Minha conta'],
     ['/dev/jogos', 'Meus jogos'],
     ['/dev/jogos/novo', 'Novo jogo'],

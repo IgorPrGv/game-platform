@@ -339,19 +339,46 @@ export const seedGames: MockGame[] = [
 
 export type LibraryStatus = ApiSchemas['LibraryItem']['status'];
 
-/** Itens das bibliotecas simuladas: a Nina já tem um jogo, então o download funciona com ela. */
-export const seedLibrary: {
+/** Item de biblioteca guardado: título e miniatura são cópias feitas ao adicionar. */
+export interface MockLibraryEntry {
   userId: string;
   itemKey: string;
+  title: string;
+  thumbUrl?: string;
   status: LibraryStatus;
   addedAt: string;
-}[] = [
-  {
-    userId: '6730c0a1f0d898f00ceae901',
-    itemKey: 'game:6740b0a1f0d898f00ceae101',
-    status: 'playing',
-    addedAt: '2026-11-21T10:00:00.000Z',
-  },
+  updatedAt: string;
+}
+
+const NINA = '6730c0a1f0d898f00ceae901';
+
+function seedEntry(itemKey: string, status: LibraryStatus, at: string): MockLibraryEntry {
+  const [kind, refId] = itemKey.split(':') as ['offer' | 'game', string];
+  const game = kind === 'game' ? seedGames.find(({ id }) => id === refId) : undefined;
+  const offer =
+    kind === 'offer' ? seedOffers.find(({ steamAppID }) => steamAppID === refId) : undefined;
+  const thumbUrl = game ? gameArt(game.title, game.hue) : offer?.thumbUrl;
+  return {
+    userId: NINA,
+    itemKey,
+    title: game?.title ?? offer?.title ?? 'Pixel Antigo',
+    ...(thumbUrl && { thumbUrl }),
+    status,
+    addedAt: at,
+    updatedAt: at,
+  };
+}
+
+/**
+ * Biblioteca da Nina: um jogo baixável, ofertas e um jogo que o dev excluiu
+ * (o item fica, marcado como indisponível). Cripta do Sertão fica de fora de propósito.
+ */
+export const seedLibrary: MockLibraryEntry[] = [
+  seedEntry('game:6740b0a1f0d898f00ceae101', 'playing', '2026-11-28T10:00:00.000Z'),
+  seedEntry('offer:367520', 'wishlist', '2026-11-26T10:00:00.000Z'),
+  seedEntry('game:6740b0a1f0d898f00ceae104', 'done', '2026-11-24T10:00:00.000Z'),
+  seedEntry('offer:1145360', 'owned', '2026-11-22T10:00:00.000Z'),
+  seedEntry('game:6740b0a1f0d898f00ceae000', 'wishlist', '2026-11-20T10:00:00.000Z'),
 ];
 
 /** Capa ou imagem do jogo desenhada em SVG, para a simulação não depender de arquivos. */

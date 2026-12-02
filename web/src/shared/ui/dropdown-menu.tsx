@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { DropdownMenu as Primitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '@/shared/lib/utils';
@@ -34,4 +35,35 @@ export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof 
       {...props}
     />
   );
+}
+
+export const DropdownMenuRadioGroup = Primitive.RadioGroup;
+
+/** Opção de escolha única; a marcada mostra o ícone de confirmação. */
+export function DropdownMenuRadioItem({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof Primitive.RadioItem>) {
+  return (
+    <Primitive.RadioItem
+      className={cn(
+        'relative flex cursor-pointer items-center rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none focus:bg-accent focus:text-accent-foreground',
+        className,
+      )}
+      {...props}
+    >
+      <Primitive.ItemIndicator className="absolute left-2 flex size-4 items-center justify-center">
+        <Check aria-hidden className="size-4" />
+      </Primitive.ItemIndicator>
+      {children}
+    </Primitive.RadioItem>
+  );
+}
+
+export function DropdownMenuSeparator({
+  className,
+  ...props
+}: ComponentProps<typeof Primitive.Separator>) {
+  return <Primitive.Separator className={cn('-mx-1 my-1 h-px bg-border', className)} {...props} />;
 }

@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import { Link, useParams } from 'react-router';
+import { LibraryButton } from '@/features/library/components/LibraryButton';
+import { itemKeyFor } from '@/features/library/statuses';
 import { ApiError } from '@/shared/api/client';
 import { ErrorAlert } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
@@ -83,6 +85,7 @@ export function OfferDetailPage() {
                 <span className="sr-only">(abre em nova aba)</span>
               </a>
             </Button>
+            <LibraryButton itemKey={itemKeyFor('offer', offer.steamAppID)} />
           </div>
           <p className="text-xs leading-4 text-muted-foreground">Dados: CheapShark</p>
         </div>
