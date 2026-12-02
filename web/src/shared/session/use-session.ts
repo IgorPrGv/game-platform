@@ -10,7 +10,8 @@ export function useSession() {
 
 /**
  * Encerra a sessão, volta às ofertas e descarta os dados do usuário guardados no navegador.
- * Sai da página antes de limpar a sessão, para uma rota protegida não levar ao login.
+ * Sai da página antes de limpar a sessão, para uma rota protegida não levar ao login;
+ * `flushSync` garante que a página protegida já saiu da tela quando a sessão é limpa.
  */
 export function useSignOut() {
   const queryClient = useQueryClient();
@@ -26,7 +27,7 @@ export function useSignOut() {
       }
     },
     onSuccess: async () => {
-      await navigate('/', { replace: true });
+      await navigate('/', { replace: true, flushSync: true });
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
       queryClient.setQueryData(sessionKey, null);
     },

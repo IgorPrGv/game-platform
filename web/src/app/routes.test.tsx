@@ -13,7 +13,7 @@ describe('rotas', () => {
     ['/ofertas/367520', 'Detalhe da oferta'],
     ['/jogos', 'Catálogo'],
     ['/jogos/abc', 'Detalhe do jogo'],
-    ['/cadastro', 'Cadastro'],
+    ['/cadastro', 'Criar conta'],
     ['/entrar', 'Entrar'],
     ['/perfil/nina', 'Perfil'],
   ])('%s abre a página pública "%s"', async (path, name) => {

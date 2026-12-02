@@ -15,8 +15,17 @@ import { RequireSession } from '@/shared/session/RequireSession';
 import { ErrorPage } from './errors/ErrorPage';
 import { NotFoundPage } from './errors/NotFoundPage';
 import { AppLayout } from './layout/AppLayout';
+import { AuthLayout } from './layout/AuthLayout';
 
 export const routes: RouteObject[] = [
+  {
+    element: <AuthLayout />,
+    errorElement: <ErrorPage />,
+    children: [
+      { path: '/cadastro', element: <RegisterPage /> },
+      { path: '/entrar', element: <LoginPage /> },
+    ],
+  },
   {
     element: <AppLayout />,
     errorElement: <ErrorPage />, // falha no próprio layout
@@ -28,8 +37,6 @@ export const routes: RouteObject[] = [
           { path: '/ofertas/:steamAppId', element: <OfferDetailPage /> },
           { path: '/jogos', element: <CatalogPage /> },
           { path: '/jogos/:gameId', element: <GameDetailPage /> },
-          { path: '/cadastro', element: <RegisterPage /> },
-          { path: '/entrar', element: <LoginPage /> },
           { path: '/perfil/:username', element: <PublicProfilePage /> },
           {
             element: <RequireSession />,
