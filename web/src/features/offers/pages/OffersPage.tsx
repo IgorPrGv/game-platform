@@ -4,7 +4,7 @@ import { ErrorAlert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { PageTitle } from '@/shared/ui/page-title';
 import { OfferCard, OfferCardSkeleton } from '../components/OfferCard';
-import { Pagination } from '../components/Pagination';
+import { Pagination } from '@/shared/ui/pagination';
 import { SortTabs } from '../components/SortTabs';
 import { formatUpdatedAt } from '../format';
 import { OFFERS_PAGE_SIZE, offersQuery, type OfferSort } from '../hooks/offers-queries';

@@ -15,6 +15,25 @@ globalThis.ResizeObserver ??= class {
 };
 // O jsdom também não rola a página; o ScrollRestoration do roteador chama isto a cada navegação.
 window.scrollTo = () => {};
+// O fetch dos testes é o do Node; a ponte do Vitest para o FormData do jsdom perde os bytes
+// do arquivo. Com o FormData do Node (e arquivos `File` do Node nos testes), o envio multipart
+// ao bucket simulado funciona como no navegador.
+const nodeForm = await new Response('a=1', {
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+}).formData();
+const JsdomFormData = globalThis.FormData;
+const NodeFormData = nodeForm.constructor as typeof FormData;
+// `new FormData(form)` (busca do cabeçalho) só funciona com o do jsdom: copia os campos dele.
+globalThis.FormData = class extends NodeFormData {
+  constructor(form?: HTMLFormElement, submitter?: HTMLElement | null) {
+    super();
+    if (form) new JsdomFormData(form, submitter).forEach((value, key) => this.append(key, value));
+  }
+};
+
+// Prévia local de arquivo escolhido (avatar): o jsdom não cria URLs de objeto.
+URL.createObjectURL ??= () => 'blob:previa-de-teste';
+URL.revokeObjectURL ??= () => {};
 
 // Toda chamada à API nos testes passa pelas simulações do contrato; o resto é erro.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));

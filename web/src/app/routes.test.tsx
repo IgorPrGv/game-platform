@@ -11,11 +11,11 @@ describe('rotas', () => {
   it.each([
     ['/', 'Ofertas'],
     ['/ofertas/367520', 'Hollow Knight'],
-    ['/jogos', 'Catálogo'],
-    ['/jogos/abc', 'Detalhe do jogo'],
+    ['/jogos', 'Catálogo da comunidade'],
+    ['/jogos/abc', 'Jogo não encontrado'],
     ['/cadastro', 'Criar conta'],
     ['/entrar', 'Entrar'],
-    ['/perfil/nina', 'Perfil'],
+    ['/perfil/nina', 'Nina'],
   ])('%s abre a página pública "%s"', async (path, name) => {
     renderRoutes(path);
 
@@ -23,7 +23,7 @@ describe('rotas', () => {
   });
 
   it.each([
-    ['/biblioteca', 'Biblioteca'],
+    ['/biblioteca', 'Minha biblioteca'],
     ['/conta', 'Minha conta'],
     ['/dev/jogos', 'Meus jogos'],
     ['/dev/jogos/novo', 'Novo jogo'],
@@ -88,7 +88,7 @@ describe('rotas', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Catálogo' }));
 
-    expect(await title('Catálogo')).toBeInTheDocument();
+    expect(await title('Catálogo da comunidade')).toBeInTheDocument();
   });
 
   it('leva a busca do cabeçalho ao catálogo com o termo', async () => {
@@ -98,7 +98,7 @@ describe('rotas', () => {
     fireEvent.change(search, { target: { value: ' cajueiro run ' } });
     fireEvent.submit(search.closest('form')!);
 
-    expect(await title('Catálogo')).toBeInTheDocument();
+    expect(await title('Catálogo da comunidade')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?q=cajueiro%20run');
   });
 });

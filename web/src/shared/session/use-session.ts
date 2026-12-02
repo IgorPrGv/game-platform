@@ -9,13 +9,23 @@ export function useSession() {
 }
 
 /**
- * Encerra a sessão, volta às ofertas e descarta os dados do usuário guardados no navegador.
+ * Depois que a API encerrou a sessão: volta às ofertas e descarta os dados do usuário.
  * Sai da página antes de limpar a sessão, para uma rota protegida não levar ao login;
  * `flushSync` garante que a página protegida já saiu da tela quando a sessão é limpa.
  */
-export function useSignOut() {
+export function useLeaveSession() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  return async () => {
+    await navigate('/', { replace: true, flushSync: true });
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
+    queryClient.setQueryData(sessionKey, null);
+  };
+}
+
+export function useSignOut() {
+  const leaveSession = useLeaveSession();
 
   return useMutation({
     mutationFn: async () => {
@@ -26,10 +36,6 @@ export function useSignOut() {
         if (!isUnauthenticated(error)) throw error;
       }
     },
-    onSuccess: async () => {
-      await navigate('/', { replace: true, flushSync: true });
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
-      queryClient.setQueryData(sessionKey, null);
-    },
+    onSuccess: leaveSession,
   });
 }

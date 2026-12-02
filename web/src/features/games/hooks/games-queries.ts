@@ -1,0 +1,33 @@
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import { api, unwrap } from '@/shared/api/client';
+import type { Genre } from '../genres';
+
+/** Oito cartões por página, duas linhas na grade do Figma. */
+export const GAMES_PAGE_SIZE = 8;
+
+export interface CatalogFilters {
+  q: string;
+  genre?: Genre;
+  page: number;
+}
+
+export const gamesQuery = ({ q, genre, page }: CatalogFilters) =>
+  queryOptions({
+    queryKey: ['games', 'list', { q, genre, page }],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/games', {
+          params: {
+            query: { page, pageSize: GAMES_PAGE_SIZE, ...(q && { q }), ...(genre && { genre }) },
+          },
+        }),
+      ),
+    // Ao trocar de página ou filtro, a grade anterior fica na tela até a nova chegar.
+    placeholderData: keepPreviousData,
+  });
+
+export const gameQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['games', 'detail', id],
+    queryFn: () => unwrap(api.GET('/api/v1/games/{id}', { params: { path: { id } } })),
+  });

@@ -98,7 +98,7 @@ describe('entrar', () => {
     mockDb.signIn('nina');
     const { router } = renderRoutes(`/entrar?voltar=${encodeURIComponent('/biblioteca')}`);
 
-    expect(await title('Biblioteca')).toBeInTheDocument();
+    expect(await title('Minha biblioteca')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/biblioteca');
   });
 
