@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { mongo } from 'mongoose';
 import { MongoConnection } from '../../../shared/mongo/mongo.module.js';
+import { MongoGamesRepository } from '../../games/infrastructure/mongo-games.repository.js';
 import { MediaRepository, PENDING_MS, type Media, type MediaResult } from '../domain/media.js';
 
 type MediaRecord = Omit<Media, 'id' | 'ownerId' | 'gameId' | 'sizeBytes'> & {
@@ -21,7 +22,10 @@ function objectId(id: string) {
 export class MongoMediaRepository implements MediaRepository {
   private indexes?: Promise<unknown>;
 
-  constructor(private readonly mongoConnection: MongoConnection) {}
+  constructor(
+    private readonly mongoConnection: MongoConnection,
+    private readonly games: MongoGamesRepository,
+  ) {}
 
   private async collection() {
     const connection = await this.mongoConnection.getConnection();
@@ -41,15 +45,22 @@ export class MongoMediaRepository implements MediaRepository {
   }
 
   async create({ id, ownerId, gameId, sizeBytes, ...media }: Media) {
-    await (
-      await this.collection()
-    ).insertOne({
+    const collection = await this.collection();
+    await collection.insertOne({
       ...media,
       _id: new mongo.ObjectId(id),
       ownerId: new mongo.ObjectId(ownerId),
       ...(gameId && { refId: new mongo.ObjectId(gameId) }),
       declaredSize: sizeBytes,
     });
+    if (gameId && (media.purpose === 'game-cover' || media.purpose === 'game-image')) {
+      await this.games.attachMedia(
+        new mongo.ObjectId(gameId),
+        new mongo.ObjectId(ownerId),
+        new mongo.ObjectId(id),
+        media.purpose,
+      );
+    }
   }
 
   async findOwned(id: string, ownerId: string) {
@@ -94,23 +105,34 @@ export class MongoMediaRepository implements MediaRepository {
             height: result.height,
           }
         : { status: 'rejected' as const, reason: result.reason };
+    const _id = new mongo.ObjectId(result.mediaId);
     await collection.updateOne(
       {
-        _id: new mongo.ObjectId(result.mediaId),
+        _id,
         purpose: result.purpose,
         status: 'pending',
         createdAt: { $gt: new Date(now.getTime() - PENDING_MS) },
       },
       { $set: { ...fields, processedAt } },
     );
+    if (result.purpose === 'game-cover' || result.purpose === 'game-image') {
+      const record = await collection.findOne(
+        { _id, purpose: result.purpose },
+        { projection: { refId: 1 } },
+      );
+      if (record?.refId) await this.games.refreshPublication(record.refId);
+    }
   }
 
   async expire(now: Date) {
-    await (
-      await this.collection()
-    ).updateMany(
+    const collection = await this.collection();
+    await collection.updateMany(
       { status: 'pending', createdAt: { $lte: new Date(now.getTime() - PENDING_MS) } },
       { $set: { status: 'rejected', reason: 'unavailable', processedAt: now } },
     );
+    const games = await collection.distinct('refId', { status: 'rejected', reason: 'unavailable' });
+    for (const gameId of games) {
+      if (gameId) await this.games.refreshPublication(gameId);
+    }
   }
 }

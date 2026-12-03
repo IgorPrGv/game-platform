@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { mongo } from 'mongoose';
+
+test(
+  'T18a publishes games after cover and build approval and gates downloads',
+  {
+    skip: process.env.TEST_GAMES_COMPOSE !== 'true',
+  },
+  async () => {
+    const mongoUrl = new URL(process.env.MONGO_URL);
+    assert.match(mongoUrl.hostname, /^(?:127\.0\.0\.1|localhost|\[::1\])$/);
+    mongoUrl.pathname = `/t18_${randomUUID().replaceAll('-', '')}`;
+    const endpoint = 'http://127.0.0.1:8333';
+    const bucket = 'app-data';
+    const credentials = { accessKeyId: 'local', secretAccessKey: 'local' };
+    Object.assign(process.env, {
+      NODE_ENV: 'test',
+      MONGO_URL: mongoUrl.href,
+      JWT_SECRET: 't18-test-signing-key-not-for-production',
+      ORIGIN_SECRET: 't18-test-origin',
+      AWS_REGION: 'us-east-1',
+      AWS_ACCESS_KEY_ID: 'local',
+      AWS_SECRET_ACCESS_KEY: 'local',
+      S3_BUCKET: bucket,
+      S3_ENDPOINT: endpoint,
+      S3_FORCE_PATH_STYLE: 'true',
+      MEDIA_WORKER_ENABLED: 'false',
+    });
+    delete process.env.AWS_SESSION_TOKEN;
+    delete process.env.AWS_PROFILE;
+    const { createApp } = await import('../dist/create-app.js');
+    const { MongoConnection } = await import('../dist/shared/mongo/mongo.module.js');
+    const { MediaService } = await import('../dist/modules/media/application/media.service.js');
+    const app = await createApp({ logging: false });
+    const s3 = new S3Client({ region: 'us-east-1', endpoint, credentials, forcePathStyle: true });
+    let connection;
+    let uploadedKey;
+    try {
+      await app.listen(0, '127.0.0.1');
+      connection = await app.get(MongoConnection).getConnection();
+      const base = `${await app.getUrl()}/api/v1`;
+      async function request(path, { method = 'GET', cookie, body, status = 200 } = {}) {
+        const response = await fetch(base + path, {
+          method,
+          headers: {
+            'X-Origin-Secret': 't18-test-origin',
+            'Content-Type': 'application/json',
+            ...(cookie && { Cookie: cookie }),
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        const json = await response.json();
+        assert.equal(response.status, status, JSON.stringify(json));
+        return { ...json, cookie: response.headers.get('set-cookie')?.split(';')[0] };
+      }
+      async function register(username, asDev) {
+        return request('/auth/register', {
+          method: 'POST',
+          status: 201,
+          body: { username, email: `${username}@example.com`, password: 'testing-game', asDev },
+        });
+      }
+      const dev = await register('game_dev', true);
+      const player = await register('game_player', false);
+      const stranger = await register('other_dev', true);
+      const input = { title: 'Star [Quest]', genre: 'action', description: 'Test game' };
+      await request('/games', { method: 'POST', body: input, cookie: player.cookie, status: 403 });
+      const game = await request('/games', {
+        method: 'POST',
+        body: input,
+        cookie: dev.cookie,
+        status: 201,
+      });
+      const route = `/games/${game.id}`;
+      assert.equal(game.status, 'pending');
+      await request(route, { status: 404 });
+      assert.equal((await request(route, { cookie: dev.cookie })).status, 'pending');
+      assert.equal((await request('/me/games', { cookie: dev.cookie })).total, 1);
+
+      const build = Buffer.from('t18-build-fixture');
+      const versionBody = { label: 'v1', filename: 'my game.zip', sizeBytes: build.length };
+      await request(`${route}/versions`, {
+        method: 'POST',
+        body: versionBody,
+        cookie: stranger.cookie,
+        status: 403,
+      });
+      const version = await request(`${route}/versions`, {
+        method: 'POST',
+        body: versionBody,
+        cookie: dev.cookie,
+        status: 201,
+      });
+      const complete = `${route}/versions/${version.versionId}/complete`;
+      await request(complete, { method: 'POST', cookie: dev.cookie, status: 409 });
+
+      const form = new FormData();
+      for (const [name, value] of Object.entries(version.upload.fields)) form.append(name, value);
+      form.append(
+        'file',
+        new Blob([build], { type: 'application/octet-stream' }),
+        versionBody.filename,
+      );
+      uploadedKey = version.upload.fields.key;
+      const response = await fetch(version.upload.url, { method: 'POST', body: form });
+      assert.ok(response.ok, await response.text());
+      assert.equal(
+        (await request(complete, { method: 'POST', cookie: dev.cookie })).status,
+        'ready',
+      );
+      assert.equal(
+        (await request(complete, { method: 'POST', cookie: dev.cookie })).status,
+        'ready',
+      );
+      assert.equal((await request('/games')).total, 0);
+
+      async function uploadTicket(purpose) {
+        return request('/media/uploads', {
+          method: 'POST',
+          cookie: dev.cookie,
+          status: 201,
+          body: { purpose, gameId: game.id, contentType: 'image/png', sizeBytes: 32 },
+        });
+      }
+      async function ready(ticket, purpose) {
+        const prefix = `media/${purpose}/${ticket.mediaId}`;
+        await app.get(MediaService).applyMessage(
+          JSON.stringify({
+            schemaVersion: 1,
+            mediaId: ticket.mediaId,
+            purpose,
+            outcome: 'ready',
+            reason: null,
+            key: `${prefix}.png`,
+            thumbKey: `${prefix}_thumb.jpg`,
+            width: 32,
+            height: 32,
+            processedAt: new Date().toISOString(),
+          }),
+        );
+      }
+      const cover = await uploadTicket('game-cover');
+      await ready(cover, 'game-cover');
+      const catalog = await request('/games?q=%5BQuest&genre=action');
+      assert.equal(catalog.total, 1);
+      assert.equal(catalog.items[0].id, game.id);
+      const detail = await request(route);
+      assert.equal(detail.status, undefined);
+      assert.equal(detail.currentVersion.id, version.versionId);
+      const image = await uploadTicket('game-image');
+      await request(route, { status: 404 });
+      await ready(image, 'game-image');
+      assert.equal((await request(route)).imageUrls.length, 1);
+
+      const download = `${route}/download`;
+      assert.equal(
+        (await request(download, { method: 'POST', cookie: player.cookie, status: 403 })).code,
+        'not_in_library',
+      );
+      await connection.db.collection('library').insertOne({
+        userId: new mongo.ObjectId(player.id),
+        itemKey: `game:${game.id}`,
+        status: 'owned',
+      });
+      const ticket = await request(download, { method: 'POST', cookie: player.cookie });
+      const file = await fetch(ticket.url);
+      assert.ok(file.ok);
+      assert.match(file.headers.get('content-disposition'), /^attachment/i);
+      assert.deepEqual(Buffer.from(await file.arrayBuffer()), build);
+      assert.equal((await request(route)).downloadCount, 1);
+
+      const rejected = await uploadTicket('game-image');
+      await app.get(MediaService).applyMessage(
+        JSON.stringify({
+          schemaVersion: 1,
+          mediaId: rejected.mediaId,
+          purpose: 'game-image',
+          outcome: 'rejected',
+          reason: 'invalid_image',
+          processedAt: new Date().toISOString(),
+        }),
+      );
+      assert.equal((await request(route, { cookie: dev.cookie })).rejectReason, 'invalid_image');
+      await request(route, { status: 404 });
+    } finally {
+      try {
+        if (connection) await connection.dropDatabase();
+        if (uploadedKey)
+          await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: uploadedKey }));
+      } finally {
+        s3.destroy();
+        await app.close();
+      }
+    }
+  },
+);
