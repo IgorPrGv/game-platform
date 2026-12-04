@@ -33,17 +33,22 @@ O NAT Gateway fica desligado. Para instalar ou manter o MongoDB: `terraform appl
 ## Primeira subida
 
 1. `terraform apply -var enable_nat=true`. Na primeira partida, a instância do Mongo baixa o Docker e a imagem pela internet.
-2. Publicar a imagem da API no ECR, a partir da raiz (no Windows, com um `DOCKER_CONFIG` temporário):
+2. Publicar a imagem da API no ECR, a partir da raiz, no Git Bash. O token vai para um `DOCKER_CONFIG` temporário, porque no Windows o `docker login` falha ao gravar no cofre de credenciais:
 
    ```bash
    REPO=$(terraform -chdir=infra output -raw ecr_repository_url)
-   aws ecr get-login-password --profile game-platform | docker login --username AWS --password-stdin "${REPO%%/*}"
-   docker build -t "$REPO:latest" api && docker push "$REPO:latest"
+   docker build -t "$REPO:latest" api
+   export DOCKER_CONFIG=$(mktemp -d)
+   AUTH=$(printf 'AWS:%s' "$(aws ecr get-login-password --profile game-platform)" | base64 -w0)
+   printf '{"auths":{"%s":{"auth":"%s"}}}' "${REPO%%/*}" "$AUTH" > "$DOCKER_CONFIG/config.json"
+   docker push "$REPO:latest"
+   rm -rf "$DOCKER_CONFIG"; unset DOCKER_CONFIG AUTH
    ```
 
 3. Iniciar a API pela instância: `aws ssm send-command --document-name AWS-RunShellScript --instance-ids <api> --parameters 'commands=["plataforma-api"]'`, com o ID de `terraform output instance_ids`. O mesmo comando troca o contêiner depois de cada nova imagem (`plataforma-api <etiqueta>` usa outra etiqueta).
 4. Publicar o front: `npm run build` em `web/`, `aws s3 sync web/dist s3://<site_bucket> --delete` e `aws cloudfront create-invalidation --distribution-id <cloudfront_distribution_id> --paths "/*"`.
-5. `terraform apply` para remover o NAT.
+5. Disparar a primeira ingestão de ofertas: `aws lambda invoke --function-name plataforma-offers-ingest --cli-binary-format raw-in-base64-out --payload '{"trigger":"manual"}' saida.json`.
+6. `terraform apply` para remover o NAT.
 
 O sistema fica em `terraform output site_url`.
 

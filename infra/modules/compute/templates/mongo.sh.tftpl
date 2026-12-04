@@ -2,7 +2,13 @@
 # Partida do MongoDB: Docker, disco de dados, contêiner com autenticação e backup noturno para o S3.
 set -euo pipefail
 
-dnf install -y docker
+# A internet vem do NAT, que pode ficar pronto depois da instância: tenta por até 30 minutos.
+retry() {
+  for _ in $(seq 120); do "$@" && return 0; sleep 15; done
+  return 1
+}
+
+retry dnf install -y docker
 systemctl enable --now docker
 
 # Disco de dados (EBS separado, sobrevive à troca da instância).
@@ -19,9 +25,10 @@ mkdir -p /etc/plataforma
 install -m 600 /dev/null /etc/plataforma/mongo.env
 {
   echo "MONGO_INITDB_ROOT_USERNAME=root"
-  echo "MONGO_INITDB_ROOT_PASSWORD=$(aws ssm get-parameter --region ${region} --name ${password_param} --with-decryption --query Parameter.Value --output text)"
+  echo "MONGO_INITDB_ROOT_PASSWORD=$(retry aws ssm get-parameter --region ${region} --name ${password_param} --with-decryption --query Parameter.Value --output text)"
 } > /etc/plataforma/mongo.env
 
+retry docker pull ${image}
 docker inspect mongo > /dev/null 2>&1 || docker run -d --name mongo --restart unless-stopped \
   -p ${private_ip}:27017:27017 \
   -v /data/mongo:/data/db \
