@@ -9,6 +9,6 @@ import { GamesController } from './presentation/games.controller.js';
   imports: [MongoModule],
   controllers: [GamesController],
   providers: [GamesService, GameFiles, MongoGamesRepository],
-  exports: [MongoGamesRepository],
+  exports: [MongoGamesRepository, GameFiles],
 })
 export class GamesModule {}
