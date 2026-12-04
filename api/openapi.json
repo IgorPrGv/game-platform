@@ -1084,755 +1084,6 @@
         ]
       }
     },
-    "/api/v1/users/{username}": {
-      "get": {
-        "description": "Pública.",
-        "operationId": "getPublicProfile",
-        "parameters": [
-          {
-            "name": "username",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-z0-9_]{3,20}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Resposta prevista pelo contrato.",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicProfile"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Dados inválidos (validation_failed).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Acesso negado (forbidden).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Recurso não encontrado (not_found).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Limite de requisições excedido (rate_limited).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "summary": "",
-        "tags": [
-          "users"
-        ]
-      }
-    },
-    "/api/v1/me": {
-      "patch": {
-        "description": "Requer sessão.",
-        "operationId": "updateProfile",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "displayName": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 40
-                  },
-                  "bio": {
-                    "type": "string",
-                    "maxLength": 280
-                  },
-                  "avatarMediaId": {
-                    "nullable": true,
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Resposta prevista pelo contrato.",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SessionUser"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Dados inválidos (validation_failed).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Sessão ausente ou expirada (unauthenticated).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Acesso negado (forbidden).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Recurso não encontrado (not_found).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflito com o estado atual (invalid_state).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Limite de requisições excedido (rate_limited).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "",
-        "tags": [
-          "users"
-        ]
-      },
-      "delete": {
-        "description": "Requer sessão.",
-        "operationId": "deleteAccount",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": "Sem conteúdo.",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "Set-Cookie": {
-                "description": "Expira o cookie session.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Sessão ausente ou expirada (unauthenticated).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Acesso negado (forbidden).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Limite de requisições excedido (rate_limited).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "",
-        "tags": [
-          "users"
-        ]
-      }
-    },
-    "/api/v1/offers": {
-      "get": {
-        "description": "Pública.",
-        "operationId": "listOffers",
-        "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 1,
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991
-            }
-          },
-          {
-            "name": "pageSize",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 20,
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 50
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "rating",
-              "type": "string",
-              "enum": [
-                "rating",
-                "discount"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Resposta prevista pelo contrato.",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OffersPage"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Dados inválidos (validation_failed).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Acesso negado (forbidden).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Limite de requisições excedido (rate_limited).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Ofertas indisponíveis (offers_unavailable).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "summary": "",
-        "tags": [
-          "offers"
-        ]
-      }
-    },
-    "/api/v1/offers/{steamAppID}": {
-      "get": {
-        "description": "Pública.",
-        "operationId": "getOffer",
-        "parameters": [
-          {
-            "name": "steamAppID",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "pattern": "^\\d+$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Resposta prevista pelo contrato.",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Offer"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Dados inválidos (validation_failed).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Acesso negado (forbidden).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Recurso não encontrado (not_found).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Limite de requisições excedido (rate_limited).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "summary": "",
-        "tags": [
-          "offers"
-        ]
-      }
-    },
     "/api/v1/games": {
       "get": {
         "description": "Pública.",
@@ -2068,24 +1319,6 @@
           },
           "500": {
             "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
             "headers": {
               "X-Request-Id": {
                 "description": "Identificador da requisição.",
@@ -2441,24 +1674,6 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -2562,24 +1777,6 @@
           },
           "500": {
             "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
             "headers": {
               "X-Request-Id": {
                 "description": "Identificador da requisição.",
@@ -3459,24 +2656,6 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -3670,24 +2849,6 @@
           },
           "500": {
             "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
             "headers": {
               "X-Request-Id": {
                 "description": "Identificador da requisição.",
@@ -4103,24 +3264,6 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -4285,6 +3428,449 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/v1/users/{username}": {
+      "get": {
+        "description": "Pública.",
+        "operationId": "getPublicProfile",
+        "parameters": [
+          {
+            "name": "username",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{3,20}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta prevista pelo contrato.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (validation_failed).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado (forbidden).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (not_found).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido (rate_limited).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno (internal_error).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota disponível como esboço (not_implemented).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "patch": {
+        "description": "Requer sessão.",
+        "operationId": "updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "bio": {
+                    "type": "string",
+                    "maxLength": 280
+                  },
+                  "avatarMediaId": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resposta prevista pelo contrato.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (validation_failed).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente ou expirada (unauthenticated).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado (forbidden).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (not_found).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito com o estado atual (invalid_state).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido (rate_limited).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno (internal_error).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "users"
+        ]
+      },
+      "delete": {
+        "description": "Requer sessão.",
+        "operationId": "deleteAccount",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Sem conteúdo.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "Expira o cookie session.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente ou expirada (unauthenticated).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado (forbidden).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido (rate_limited).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno (internal_error).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "501": {
             "description": "Rota disponível como esboço (not_implemented).",
@@ -4312,7 +3898,295 @@
         ],
         "summary": "",
         "tags": [
-          "games"
+          "users"
+        ]
+      }
+    },
+    "/api/v1/offers": {
+      "get": {
+        "description": "Pública.",
+        "operationId": "listOffers",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "rating",
+              "type": "string",
+              "enum": [
+                "rating",
+                "discount"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta prevista pelo contrato.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffersPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (validation_failed).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado (forbidden).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido (rate_limited).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno (internal_error).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ofertas indisponíveis (offers_unavailable).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "offers"
+        ]
+      }
+    },
+    "/api/v1/offers/{steamAppID}": {
+      "get": {
+        "description": "Pública.",
+        "operationId": "getOffer",
+        "parameters": [
+          {
+            "name": "steamAppID",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta prevista pelo contrato.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Offer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (validation_failed).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado (forbidden).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (not_found).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido (rate_limited).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno (internal_error).",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Identificador da requisição.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "offers"
         ]
       }
     },

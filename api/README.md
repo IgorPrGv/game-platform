@@ -40,3 +40,16 @@ npm --prefix functions run build:media
 npm --prefix api run build
 TEST_MEDIA_COMPOSE=true node --env-file=.env --test api/test/media.test.mjs
 ```
+
+## Jogos e builds
+
+Contas com papel `dev` podem criar um jogo, pedir um ticket de build e concluir a versão após enviar o ZIP ou APK diretamente ao S3. A API verifica o tamanho do objeto na conclusão. O jogo entra no catálogo depois que a capa, as imagens anexadas e pelo menos um build estiverem prontos.
+
+O download requer uma entrada na coleção `library` e devolve uma URL de cinco minutos. Na AWS, o papel da API precisa de `s3:GetObjectVersion` para baixar a versão verificada do objeto e de `s3:ListBucket` para distinguir builds ausentes de erros de permissão.
+
+Para testar o fluxo com o MongoDB e o SeaweedFS do Compose:
+
+```bash
+npm --prefix api run build
+TEST_GAMES_COMPOSE=true node --env-file=.env --test api/test/games.test.mjs
+```
