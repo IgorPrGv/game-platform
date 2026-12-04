@@ -7,6 +7,18 @@ Terraform da plataforma na AWS. O desenho está na [Arquitetura de nuvem](../doc
 - Terraform 1.10 ou mais novo e AWS CLI.
 - Entrar na conta com `aws login --profile game-platform` (outro nome de perfil: `-var aws_profile=...`).
 
+## Pacotes das Lambdas
+
+Na raiz do repositório, com Node 24 e `zip`, gere os dois pacotes antes do primeiro `terraform plan` e após mudanças nas funções:
+
+```bash
+bash scripts/package-lambdas.sh
+```
+
+O Terraform lê os ZIPs de `functions/dist/lambda/` por padrão. Para usar pacotes de outro diretório, passe `-var lambda_packages_dir=/caminho/dos/zips`. O pacote de mídia inclui o Sharp para Linux x64 com glibc.
+
+A configuração agenda a ingestão de ofertas a cada seis horas e envia os eventos `ObjectCreated:Post` de `quarantine/` para a Lambda de mídia. Um teste de plano com o provedor simulado pode ser executado com `terraform -chdir=infra test -filter=tests/serverless.tftest.hcl`, a partir da raiz, depois de gerar os ZIPs e inicializar os provedores.
+
 ## Uso (dentro de `infra/`)
 
 ```
@@ -30,9 +42,10 @@ terraform validate
 
 ## Módulos
 
-| Módulo    | Arquivo na raiz | Cria                                                                                 |
-| --------- | --------------- | ------------------------------------------------------------------------------------ |
-| `network` | `network.tf`    | VPC, sub-redes, rotas, endpoints de S3 e DynamoDB, grupos de segurança, NAT opcional |
-| `data`    | `data.tf`       | Buckets, tabela `offers`, filas e DLQs, segredos no SSM, repositório ECR, Elastic IP |
+| Módulo       | Arquivo na raiz | Cria                                                                                 |
+| ------------ | --------------- | ------------------------------------------------------------------------------------ |
+| `network`    | `network.tf`    | VPC, sub-redes, rotas, endpoints de S3 e DynamoDB, grupos de segurança, NAT opcional |
+| `data`       | `data.tf`       | Buckets, tabela `offers`, filas e DLQs, segredos no SSM, repositório ECR, Elastic IP |
+| `serverless` | `serverless.tf` | Lambdas, papéis IAM, gatilhos EventBridge e S3, logs de execução                     |
 
 Cada módulo novo entra em `modules/` com um arquivo de mesmo nome na raiz.
