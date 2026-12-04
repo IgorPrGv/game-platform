@@ -1,0 +1,14 @@
+#!/bin/bash
+# Partida da API. Não depende do Elastic IP: serve também a um launch template.
+set -euo pipefail
+
+dnf install -y docker
+systemctl enable --now docker
+
+cat > /usr/local/bin/plataforma-api <<'SCRIPT'
+${start_script}
+SCRIPT
+chmod 700 /usr/local/bin/plataforma-api
+
+# Na primeira implantação a imagem pode ainda não estar no ECR; o deploy executa o script depois.
+/usr/local/bin/plataforma-api || echo "API não iniciada: publique a imagem e execute plataforma-api."

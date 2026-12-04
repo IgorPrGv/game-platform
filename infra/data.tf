@@ -1,8 +1,7 @@
 module "data" {
   source = "./modules/data"
 
-  project      = var.project
-  cors_origins = var.cors_origins
+  project = var.project
 }
 
 output "api_public_ip" {

@@ -1,0 +1,64 @@
+#!/bin/bash
+# Partida do MongoDB: Docker, disco de dados, contêiner com autenticação e backup noturno para o S3.
+set -euo pipefail
+
+dnf install -y docker
+systemctl enable --now docker
+
+# Disco de dados (EBS separado, sobrevive à troca da instância).
+DEVICE=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${volume_serial}
+for _ in $(seq 60); do [ -e "$DEVICE" ] && break; sleep 5; done
+blkid "$DEVICE" || mkfs -t xfs "$DEVICE"
+mkdir -p /data/mongo
+UUID=$(blkid -s UUID -o value "$DEVICE")
+grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /data/mongo xfs defaults,nofail 0 2" >> /etc/fstab
+mount -a
+
+# Senha do SSM num arquivo só do root; o contêiner a recebe por --env-file.
+mkdir -p /etc/plataforma
+install -m 600 /dev/null /etc/plataforma/mongo.env
+{
+  echo "MONGO_INITDB_ROOT_USERNAME=root"
+  echo "MONGO_INITDB_ROOT_PASSWORD=$(aws ssm get-parameter --region ${region} --name ${password_param} --with-decryption --query Parameter.Value --output text)"
+} > /etc/plataforma/mongo.env
+
+docker inspect mongo > /dev/null 2>&1 || docker run -d --name mongo --restart unless-stopped \
+  -p ${private_ip}:27017:27017 \
+  -v /data/mongo:/data/db \
+  --env-file /etc/plataforma/mongo.env \
+  ${image}
+
+# Backup noturno: mongodump comprimido direto para backups/mongo/ (pelo endpoint de gateway do S3).
+cat > /usr/local/bin/plataforma-mongo-backup <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+docker exec mongo sh -c 'mongodump --username "$MONGO_INITDB_ROOT_USERNAME" --password "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --archive --gzip' \
+  | aws s3 cp - "s3://${backup_bucket}/backups/mongo/$(date -u +%Y-%m-%dT%H%MZ).archive.gz" --region ${region}
+SCRIPT
+chmod 700 /usr/local/bin/plataforma-mongo-backup
+
+cat > /etc/systemd/system/plataforma-mongo-backup.service <<'UNIT'
+[Unit]
+Description=Backup do MongoDB para o S3
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/plataforma-mongo-backup
+UNIT
+
+cat > /etc/systemd/system/plataforma-mongo-backup.timer <<'UNIT'
+[Unit]
+Description=Backup noturno do MongoDB
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now plataforma-mongo-backup.timer

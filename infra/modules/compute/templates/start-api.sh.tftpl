@@ -1,0 +1,42 @@
+#!/bin/bash
+# Troca o contêiner da API: lê os segredos no SSM, entra no ECR, baixa a imagem e a executa.
+# Uso: plataforma-api [etiqueta]. Roda na partida e na atualização por SSM.
+set -euo pipefail
+
+TAG="$${1:-${default_tag}}"
+IMAGE="${repository_url}:$TAG"
+
+secret() {
+  aws ssm get-parameter --region ${region} --name "$1" --with-decryption --query Parameter.Value --output text
+}
+
+mkdir -p /etc/plataforma
+install -m 600 /dev/null /etc/plataforma/api.env.new
+cat > /etc/plataforma/api.env.new <<ENV
+NODE_ENV=production
+API_PORT=3000
+AWS_REGION=${region}
+S3_BUCKET=${s3_bucket}
+DYNAMODB_TABLE=${dynamodb_table}
+SQS_QUEUE_URL=${sqs_queue_url}
+MONGO_URL=mongodb://root:$(secret ${mongo_pw_param})@${mongo_host}:27017/game_platform?authSource=admin
+JWT_SECRET=$(secret ${jwt_param})
+ORIGIN_SECRET=$(secret ${origin_pw_param})
+ENV
+mv /etc/plataforma/api.env.new /etc/plataforma/api.env
+
+aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${registry}
+docker pull "$IMAGE"
+
+docker rm -f api > /dev/null 2>&1 || true
+docker run -d --name api --restart unless-stopped \
+  -p 80:3000 \
+  --env-file /etc/plataforma/api.env \
+  --log-driver awslogs \
+  --log-opt awslogs-region=${region} \
+  --log-opt awslogs-group=${log_group} \
+  --log-opt awslogs-stream="$(hostname)" \
+  "$IMAGE"
+
+docker image prune -f > /dev/null
+echo "API em execução com $IMAGE"
