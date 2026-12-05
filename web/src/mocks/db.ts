@@ -1,21 +1,23 @@
 import type {
   ApiSchemas,
   Comment,
-  Game,
   ItemSummary,
   GameSummary,
   LibraryItem,
+  OwnGame,
   PublicProfile,
   SessionUser,
 } from '@/shared/api/client';
 import {
   gameArt,
+  MB,
   seedAccounts,
   seedComments,
   seedGames,
   seedLibrary,
   seedOffers,
   seedOfferVotes,
+  seedPastVersions,
   seedReactions,
   type GameGenre,
   type MockAccount,
@@ -92,6 +94,7 @@ export const mockDb = {
     this.offerVotes = structuredClone(seedOfferVotes);
     this.comments = structuredClone(seedComments);
     this.media = new Map();
+    this.seedUploads();
     this.offersAvailable = true;
     this.processingMs = DEFAULT_PROCESSING_MS;
     this.signOut();
@@ -227,6 +230,94 @@ export const mockDb = {
     return game.status === 'published' || game.devId === this.sessionId ? game : undefined;
   },
 
+  /**
+   * Capa, imagens e versões dos jogos de exemplo viram mídias e versões simuladas, como as
+   * enviadas pela tela; assim o estado sai sempre delas. A última imagem de um jogo recusado
+   * é a recusada.
+   */
+  seedUploads() {
+    for (const game of this.games) {
+      if (game.uploads) continue;
+      const seeded = (purpose: Media['purpose'], dataUrl: string, invalid = false) => {
+        const item: MockMedia = {
+          id: newId(),
+          ownerId: game.devId,
+          purpose,
+          refId: game.id,
+          contentType: 'image/svg+xml',
+          uploaded: true,
+          invalid,
+          dataUrl,
+          readyAt: 0,
+        };
+        this.media.set(item.id, item);
+        return item.id;
+      };
+      const version = (
+        label: string,
+        notes: string,
+        sizeBytes: number,
+        createdAt: string,
+        id = newId(),
+      ): MockVersion => ({
+        id,
+        label,
+        notes,
+        filename: `${fold(game.title).replace(/[^a-z0-9]+/g, '-')}-${label}.zip`,
+        declaredSize: sizeBytes,
+        receivedBytes: sizeBytes,
+        status: 'ready',
+        createdAt,
+      });
+      game.uploads = {
+        ...(game.screens > 0 && {
+          coverMediaId: seeded('game-cover', gameArt(game.title, game.hue)),
+        }),
+        imageMediaIds: Array.from({ length: game.screens }, (_, index) =>
+          seeded(
+            'game-image',
+            gameArt(game.title, game.hue, index + 1, 1280, 720),
+            game.status === 'rejected' && index === game.screens - 1,
+          ),
+        ),
+        versions: [
+          ...(seedPastVersions[game.id] ?? []).map(({ label, notes, sizeMb, createdAt }) =>
+            version(label, notes, sizeMb * MB, createdAt),
+          ),
+          ...(game.version
+            ? [
+                version(
+                  game.version.label,
+                  game.version.notes,
+                  game.version.sizeBytes,
+                  game.version.createdAt,
+                  game.version.id,
+                ),
+              ]
+            : []),
+        ],
+      };
+    }
+  },
+
+  updateGame(game: MockGame, changes: Partial<Pick<MockGame, 'title' | 'description' | 'genre'>>) {
+    Object.assign(game, changes);
+  },
+
+  /** Some o jogo e as mídias dele; a biblioteca guarda o título e passa a indicar "removido". */
+  deleteGame(game: MockGame) {
+    this.games = this.games.filter(({ id }) => id !== game.id);
+    for (const [mediaId, item] of this.media)
+      if (item.refId === game.id) this.media.delete(mediaId);
+  },
+
+  /** Versões do jogo, das mais novas às mais antigas. */
+  versions(game: MockGame) {
+    return [...(game.uploads?.versions ?? [])]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((version) => this.versionView(version));
+  },
+
   /** Jogos do dev, do mais novo ao mais antigo, em qualquer estado. */
   myGames(devId: string) {
     return this.games
@@ -316,6 +407,20 @@ export const mockDb = {
     };
   },
 
+  ownerMedia(game: MockGame) {
+    const view = (id: string) => {
+      const item = this.media.get(id);
+      return item && this.mediaView(item);
+    };
+    const coverMedia = game.uploads?.coverMediaId && view(game.uploads.coverMediaId);
+    return {
+      ...(coverMedia && { coverMedia }),
+      imageMedia: (game.uploads?.imageMediaIds ?? [])
+        .map(view)
+        .filter((item) => item !== undefined),
+    };
+  },
+
   /** Capa e imagens prontas do jogo enviado pela tela. */
   uploadedArt(game: MockGame) {
     const ready = (id?: string) => {
@@ -366,11 +471,7 @@ export const mockDb = {
 
   gameSummary(game: MockGame): GameSummary {
     const dev = this.accounts.find(({ id }) => id === game.devId);
-    const cover = game.uploads
-      ? this.uploadedArt(game).cover
-      : game.screens > 0
-        ? gameArt(game.title, game.hue)
-        : undefined;
+    const cover = this.uploadedArt(game).cover;
     return {
       id: game.id,
       title: game.title,
@@ -382,28 +483,19 @@ export const mockDb = {
     };
   },
 
-  gameDetail(game: MockGame): Game {
+  gameDetail(game: MockGame): OwnGame {
     const dev = this.accounts.find(({ id }) => id === game.devId);
     const devAvatar = dev && this.avatarUrl(dev);
     const isOwner = game.devId === this.sessionId;
     this.refreshGame(game);
-    const uploaded = game.uploads && this.uploadedArt(game);
-    const coverUrl = uploaded
-      ? uploaded.cover
-      : game.screens > 0
-        ? gameArt(game.title, game.hue)
-        : undefined;
+    const { cover: coverUrl, images } = this.uploadedArt(game);
     return {
       id: game.id,
       title: game.title,
       description: game.description,
       genre: game.genre,
       ...(coverUrl && { coverUrl }),
-      imageUrls:
-        uploaded?.images ??
-        Array.from({ length: game.screens }, (_, index) =>
-          gameArt(game.title, game.hue, index + 1, 1280, 720),
-        ),
+      imageUrls: images,
       dev: {
         username: dev?.username ?? 'removido',
         displayName: dev?.displayName ?? 'Conta removida',
@@ -418,6 +510,8 @@ export const mockDb = {
       ...(game.publishedAt && { publishedAt: game.publishedAt }),
       ...(isOwner && { status: game.status }),
       ...(isOwner && game.rejectReason && { rejectReason: game.rejectReason }),
+      // Fora do contrato atual (pedido à API): a mídia de cada imagem, para o dono remover ou trocar.
+      ...(isOwner && this.ownerMedia(game)),
     };
   },
 
@@ -551,3 +645,5 @@ export function toBase64(bytes: Uint8Array) {
   }
   return btoa(binary);
 }
+
+mockDb.seedUploads();

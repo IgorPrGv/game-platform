@@ -387,6 +387,43 @@ export const gamesHandlers = [
     });
   }),
 
+  http.patch(route('/api/v1/games/{id}'), async ({ request, params }) => {
+    const owned = ownGame(String(params.id));
+    if (owned instanceof Response) return owned;
+    const body = await readJson(request);
+    const changes: Partial<Pick<MockGame, 'title' | 'description' | 'genre'>> = {};
+    if (body.title !== undefined) {
+      const title = text(body.title);
+      if (title.length < 3 || title.length > 80) return invalid('title', 'Título inválido');
+      changes.title = title;
+    }
+    if (body.description !== undefined) {
+      const description = text(body.description);
+      if (description.length > 2000) return invalid('description', 'Descrição longa demais');
+      changes.description = description;
+    }
+    if (body.genre !== undefined) {
+      const genre = text(body.genre) as GameGenre;
+      if (!GENRES.includes(genre)) return invalid('genre', 'Gênero inválido');
+      changes.genre = genre;
+    }
+    mockDb.updateGame(owned, changes);
+    return HttpResponse.json(mockDb.gameDetail(owned));
+  }),
+
+  http.delete(route('/api/v1/games/{id}'), ({ params }) => {
+    const owned = ownGame(String(params.id));
+    if (owned instanceof Response) return owned;
+    mockDb.deleteGame(owned);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get(route('/api/v1/games/{id}/versions'), ({ params }) => {
+    const owned = ownGame(String(params.id));
+    if (owned instanceof Response) return owned;
+    return HttpResponse.json(mockDb.versions(owned));
+  }),
+
   http.delete(route('/api/v1/games/{id}/images/{mediaId}'), ({ params }) => {
     const owned = ownGame(String(params.id));
     if (owned instanceof Response) return owned;

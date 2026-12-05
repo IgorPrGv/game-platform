@@ -10,6 +10,12 @@ export type PublicProfile = ApiSchemas['PublicProfile'];
 export type Media = ApiSchemas['Media'];
 export type UploadTicket = ApiSchemas['MediaUploadTicket'];
 export type Game = ApiSchemas['Game'];
+export type GameVersion = ApiSchemas['GameVersion'];
+/**
+ * Jogo visto pelo dono, com a mídia de cada imagem (`coverMedia` e `imageMedia`) para trocar ou
+ * remover. Sem esses campos, a tela só mostra as imagens prontas, sem as ações.
+ */
+export type OwnGame = Game & { coverMedia?: Media; imageMedia?: Media[] };
 export type LibraryItem = ApiSchemas['LibraryItem'];
 export type LibraryStatus = LibraryItem['status'];
 export type ItemSummary = ApiSchemas['ItemSummary'];
