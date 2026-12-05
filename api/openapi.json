@@ -5130,24 +5130,6 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           }
         },
         "summary": "",
@@ -5320,24 +5302,6 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -5475,24 +5439,6 @@
           },
           "500": {
             "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
             "headers": {
               "X-Request-Id": {
                 "description": "Identificador da requisição.",
