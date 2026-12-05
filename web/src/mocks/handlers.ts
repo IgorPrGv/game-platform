@@ -670,6 +670,73 @@ export const opinionHandlers = [
     return HttpResponse.json(mockDb.commentView(comment), { status: 201 });
   }),
 
+  http.get(route('/api/v1/comments/{id}/replies'), ({ params, request }) => {
+    const query = new URL(request.url).searchParams;
+    const page = Number(query.get('page') ?? 1);
+    const pageSize = Number(query.get('pageSize') ?? 20);
+    if (!Number.isInteger(page) || page < 1) return invalid('page', 'Página inválida');
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50) {
+      return invalid('pageSize', 'Tamanho de página inválido');
+    }
+    const parent = mockDb.comments.find(({ id }) => id === params.id);
+    if (!parent) return notFound();
+
+    // Respostas do mais antigo ao mais novo, como uma conversa.
+    const found = mockDb.comments
+      .filter(({ parentId }) => parentId === parent.id)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return HttpResponse.json({
+      items: found
+        .slice((page - 1) * pageSize, page * pageSize)
+        .map((comment) => mockDb.commentView(comment)),
+      page,
+      pageSize,
+      total: found.length,
+    });
+  }),
+
+  http.post(route('/api/v1/comments/{id}/replies'), async ({ params, request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    const body = commentText((await readJson(request)).text);
+    if (body.error) return body.error;
+    const parent = mockDb.comments.find(({ id }) => id === params.id);
+    if (!parent || parent.deleted) return notFound();
+    if (parent.parentId) {
+      return problem(
+        409,
+        'reply_depth_exceeded',
+        'Só dá para responder a um comentário principal.',
+      );
+    }
+
+    const now = new Date().toISOString();
+    const reply = {
+      id: mockDb.newCommentId(),
+      itemKey: parent.itemKey,
+      parentId: parent.id,
+      userId: account.id,
+      text: body.text,
+      deleted: false,
+      likeCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    mockDb.comments.push(reply);
+    return HttpResponse.json(mockDb.commentView(reply), { status: 201 });
+  }),
+
+  ...(['put', 'delete'] as const).map((method) =>
+    http[method](route('/api/v1/comments/{id}/like'), ({ params }) => {
+      const account = mockDb.currentAccount();
+      if (!account) return unauthenticated();
+      const comment = mockDb.comments.find(({ id }) => id === params.id);
+      if (!comment || comment.deleted) return notFound();
+      mockDb.likeComment(comment, account.id, method === 'put');
+      return HttpResponse.json(mockDb.commentView(comment));
+    }),
+  ),
+
   http.patch(route('/api/v1/comments/{id}'), async ({ params, request }) => {
     const account = mockDb.currentAccount();
     if (!account) return unauthenticated();

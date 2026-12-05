@@ -613,12 +613,18 @@ export const mockDb = {
         ...(avatarUrl && { avatarUrl }),
       },
       imageUrls: [],
-      likeCount: comment.likeCount,
+      likeCount: comment.likeCount + (comment.likedBy?.length ?? 0),
       replyCount: this.comments.filter(({ parentId }) => parentId === comment.id).length,
-      ...(this.sessionId && { likedByMe: false }),
+      ...(this.sessionId && { likedByMe: !!comment.likedBy?.includes(this.sessionId) }),
       createdAt: comment.createdAt,
       updatedAt: comment.updatedAt,
     };
+  },
+
+  /** Curte (`true`) ou tira a curtida (`false`); curtir duas vezes não conta em dobro. */
+  likeComment(comment: MockComment, userId: string, liked: boolean) {
+    const others = (comment.likedBy ?? []).filter((id) => id !== userId);
+    comment.likedBy = liked ? [...others, userId] : others;
   },
 
   newCommentId: newId,
