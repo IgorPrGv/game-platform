@@ -27,7 +27,7 @@ describe('rotas', () => {
     ['/conta', 'Minha conta'],
     ['/dev/jogos', 'Meus jogos'],
     ['/dev/jogos/novo', 'Publicar novo jogo'],
-    ['/dev/jogos/abc', 'Editar jogo'],
+    ['/dev/jogos/6740b0a1f0d898f00ceae101', 'Castanha Saltitante'],
   ])('%s abre "%s" para quem tem sessão de desenvolvedor', async (path, name) => {
     mockDb.signIn('cajueiro');
     renderRoutes(path);

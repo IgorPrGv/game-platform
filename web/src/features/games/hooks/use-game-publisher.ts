@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, unwrap } from '@/shared/api/client';
-import { MediaRejected, waitForMedia, type ImageType } from '@/shared/api/media';
-import { uploadToBucket, uploadWithProgress } from '@/shared/api/upload';
+import { MediaRejected } from '@/shared/api/media';
+import { removeGameImage, sendBuild, sendGameImage } from '../game-uploads';
 import type { GameInfo } from '../schemas';
 
 /** A tela de criação não pede rótulo: a primeira versão sai como "1.0". */
@@ -73,22 +73,12 @@ export function useGamePublisher() {
   async function sendImage(id: string, upload: ImageUpload, purpose: 'game-cover' | 'game-image') {
     try {
       // Uma imagem que já tinha entrado no jogo e falhou sai antes da nova tentativa.
-      if (purpose === 'game-image' && upload.mediaId) await removeFromGame(id, upload.mediaId);
+      if (purpose === 'game-image' && upload.mediaId) await removeGameImage(id, upload.mediaId);
       patchImage(upload.key, { status: 'sending', error: undefined, mediaId: undefined });
-      const ticket = await unwrap(
-        api.POST('/api/v1/media/uploads', {
-          body: {
-            purpose,
-            gameId: id,
-            contentType: upload.file.type as ImageType,
-            sizeBytes: upload.file.size,
-          },
-        }),
-      );
-      patchImage(upload.key, { mediaId: ticket.mediaId });
-      await uploadToBucket(ticket, upload.file);
-      patchImage(upload.key, { status: 'processing' });
-      await waitForMedia(ticket.mediaId);
+      await sendGameImage(id, upload.file, purpose, {
+        onMedia: (mediaId) => patchImage(upload.key, { mediaId }),
+        onProcessing: () => patchImage(upload.key, { status: 'processing' }),
+      });
       patchImage(upload.key, { status: 'ready' });
     } catch (failure) {
       patchImage(
@@ -100,26 +90,13 @@ export function useGamePublisher() {
     }
   }
 
-  async function sendBuild(id: string, upload: BuildUpload) {
+  async function uploadBuild(id: string, upload: BuildUpload) {
     const patch = (change: Partial<BuildUpload>) =>
       setBuild((current) => (current?.file === upload.file ? { ...current, ...change } : current));
     try {
       patch({ status: 'sending', progress: 0, error: undefined });
-      const ticket = await unwrap(
-        api.POST('/api/v1/games/{id}/versions', {
-          params: { path: { id } },
-          body: {
-            label: FIRST_VERSION_LABEL,
-            filename: upload.file.name,
-            sizeBytes: upload.file.size,
-          },
-        }),
-      );
-      await uploadWithProgress(ticket, upload.file, (progress) => patch({ progress }));
-      await unwrap(
-        api.POST('/api/v1/games/{id}/versions/{versionId}/complete', {
-          params: { path: { id, versionId: ticket.versionId } },
-        }),
+      await sendBuild(id, upload.file, { label: FIRST_VERSION_LABEL }, (progress) =>
+        patch({ progress }),
       );
       patch({ status: 'ready', progress: 1 });
     } catch {
@@ -143,7 +120,7 @@ export function useGamePublisher() {
         ...images
           .filter((image) => pendingWork(image.status))
           .map((image) => sendImage(id, image, 'game-image')),
-        build && pendingWork(build.status) ? sendBuild(id, build) : undefined,
+        build && pendingWork(build.status) ? uploadBuild(id, build) : undefined,
       ]);
     } catch (failure) {
       setError(
@@ -157,26 +134,13 @@ export function useGamePublisher() {
     }
   }
 
-  async function removeFromGame(id: string, mediaId: string) {
-    try {
-      await unwrap(
-        api.DELETE('/api/v1/games/{id}/images/{mediaId}', {
-          params: { path: { id, mediaId } },
-        }),
-      );
-    } catch (failure) {
-      // Já removida do jogo: nada a desfazer.
-      if (!(failure instanceof ApiError && failure.status === 404)) throw failure;
-    }
-  }
-
   /** Tira uma imagem da lista; se ela já entrou no jogo (recusada), sai dele também. */
   async function removeImage(key: string) {
     const image = images.find((item) => item.key === key);
     if (!image) return;
     if (gameId && image.mediaId) {
       try {
-        await removeFromGame(gameId, image.mediaId);
+        await removeGameImage(gameId, image.mediaId);
       } catch {
         patchImage(key, { error: 'Não foi possível remover a imagem.' });
         return;

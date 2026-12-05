@@ -1,20 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { ErrorAlert } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
 import { PageTitle } from '@/shared/ui/page-title';
-import { Textarea } from '@/shared/ui/textarea';
 import { BuildField, CoverField, ImagesField } from '../components/GameFileFields';
-import { GENRES } from '../genres';
+import { GameInfoFields } from '../components/GameInfoFields';
 import { useGamePublisher } from '../hooks/use-game-publisher';
 import { gameInfoSchema, type GameInfo, type GameInfoInput } from '../schemas';
-
-const field = 'h-8 rounded-lg bg-background px-2.5';
 
 /**
  * Publicar novo jogo (Figma T10). O jogo é criado primeiro; capa, imagens e build vão em seguida
@@ -29,7 +23,6 @@ export function NewGamePage() {
     resolver: zodResolver(gameInfoSchema),
     defaultValues: { title: '', description: '', genre: '' },
   });
-  const { errors } = form.formState;
   const created = !!gameId;
   const locked = running || published;
 
@@ -69,69 +62,7 @@ export function NewGamePage() {
       >
         <h2 className="text-xl leading-7 font-semibold">Informações</h2>
         <fieldset disabled={created || running} className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="title">Título</Label>
-            <Input
-              id="title"
-              placeholder="Ex.: Pixel Runner"
-              aria-invalid={errors.title ? true : undefined}
-              aria-describedby={errors.title ? 'title-erro' : undefined}
-              className={field}
-              {...form.register('title')}
-            />
-            {errors.title && (
-              <p id="title-erro" className="text-sm leading-5 text-destructive">
-                {errors.title.message}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="description">Descrição</Label>
-            <Textarea
-              id="description"
-              rows={2}
-              placeholder="Conte do que se trata o jogo, como jogar e o que há de especial"
-              aria-invalid={errors.description ? true : undefined}
-              aria-describedby={errors.description ? 'description-erro' : undefined}
-              {...form.register('description')}
-            />
-            {errors.description && (
-              <p id="description-erro" className="text-sm leading-5 text-destructive">
-                {errors.description.message}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="genre">Gênero</Label>
-            <div className="relative">
-              <select
-                id="genre"
-                aria-invalid={errors.genre ? true : undefined}
-                aria-describedby={errors.genre ? 'genre-erro' : undefined}
-                className="h-8 w-full appearance-none rounded-lg border border-input bg-background pr-8 pl-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive invalid:text-muted-foreground"
-                required
-                {...form.register('genre')}
-              >
-                <option value="" disabled>
-                  Selecione um gênero
-                </option>
-                {GENRES.map(({ value, label }) => (
-                  <option key={value} value={value} className="text-foreground">
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
-            {errors.genre && (
-              <p id="genre-erro" className="text-sm leading-5 text-destructive">
-                {errors.genre.message}
-              </p>
-            )}
-          </div>
+          <GameInfoFields form={form} />
         </fieldset>
 
         <h2 className="text-xl leading-7 font-semibold">Arquivos</h2>

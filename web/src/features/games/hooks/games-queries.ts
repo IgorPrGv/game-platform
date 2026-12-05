@@ -44,3 +44,10 @@ export const myGamesQuery = (page: number) =>
       ),
     placeholderData: keepPreviousData,
   });
+
+/** Histórico de versões do jogo, só para o dono; das mais novas às mais antigas. */
+export const gameVersionsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['games', 'versions', id],
+    queryFn: () => unwrap(api.GET('/api/v1/games/{id}/versions', { params: { path: { id } } })),
+  });

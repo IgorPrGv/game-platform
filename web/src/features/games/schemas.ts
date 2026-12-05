@@ -26,3 +26,11 @@ export function checkBuildFile(file: File) {
   if (file.size === 0) return 'O arquivo está vazio.';
   return null;
 }
+
+/** Versão nova (seção 5.2 do contrato): rótulo de 1 a 20 caracteres e notas de até 1000. */
+export const versionSchema = z.object({
+  label: z.string().trim().min(1, 'Use de 1 a 20 caracteres.').max(20, 'Use de 1 a 20 caracteres.'),
+  notes: z.string().max(1000, 'Use até 1000 caracteres.'),
+});
+
+export type VersionInput = z.infer<typeof versionSchema>;
