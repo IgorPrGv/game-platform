@@ -28,3 +28,23 @@ export const commentsQuery = (itemKey: string) =>
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
   });
+
+export const REPLIES_PAGE_SIZE = 10;
+
+/** Respostas de um comentário, do mais antigo ao mais novo; ficam sob a chave do item. */
+export const repliesQuery = (itemKey: string, commentId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...itemKeyPrefix(itemKey), 'replies', commentId],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/comments/{id}/replies', {
+          params: {
+            path: { id: commentId },
+            query: { page: pageParam, pageSize: REPLIES_PAGE_SIZE },
+          },
+        }),
+      ),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+  });
