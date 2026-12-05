@@ -472,7 +472,9 @@ export interface MockComment {
   userId: string;
   text: string | null;
   deleted: boolean;
+  /** Curtidas de quem não tem conta no mock; as das contas entram em `likedBy`. */
   likeCount: number;
+  likedBy?: string[];
   createdAt: string;
   updatedAt: string;
 }

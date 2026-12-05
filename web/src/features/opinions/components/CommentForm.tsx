@@ -11,6 +11,7 @@ const small = 'h-7 rounded-md px-2.5 text-xs leading-4';
 interface CommentFormProps {
   label: string;
   submitLabel: string;
+  placeholder?: string;
   initialText?: string;
   pending: boolean;
   error?: string;
@@ -19,10 +20,11 @@ interface CommentFormProps {
   onCancel?: () => void;
 }
 
-/** Caixa de texto do comentário, usada para escrever um novo e para editar o próprio. */
+/** Caixa de texto do comentário, usada para escrever, responder e editar o próprio. */
 export function CommentForm({
   label,
   submitLabel,
+  placeholder = 'Escreva um comentário...',
   initialText = '',
   pending,
   error,
@@ -47,7 +49,7 @@ export function CommentForm({
     <form onSubmit={submit} className="flex w-full flex-col gap-2">
       <Textarea
         aria-label={label}
-        placeholder="Escreva um comentário..."
+        placeholder={placeholder}
         value={text}
         maxLength={COMMENT_MAX_LENGTH}
         onChange={(event) => setText(event.target.value)}

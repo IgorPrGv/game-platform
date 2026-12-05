@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useDocumentTitle } from '@/shared/lib/use-document-title';
 
 interface AuthCardProps {
   title: string;
@@ -10,6 +11,7 @@ interface AuthCardProps {
 
 /** Cartão central das telas de entrada e cadastro (T5 e T6 do Figma). */
 export function AuthCard({ title, children, footer }: AuthCardProps) {
+  useDocumentTitle(title);
   return (
     <section className="flex w-[420px] max-w-full flex-col gap-5 rounded-xl border bg-card p-6 text-card-foreground sm:p-8">
       <h1 className="text-2xl leading-8 font-bold">{title}</h1>

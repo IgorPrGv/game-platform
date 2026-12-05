@@ -59,7 +59,30 @@ export function useDeleteComment(itemKey: string) {
   });
 }
 
-/** Mensagem para quem tentou votar, comentar, editar ou excluir. */
+export function useReplyComment(itemKey: string) {
+  const refresh = useRefreshItem(itemKey);
+  return useMutation({
+    mutationFn: ({ id, text }: { id: string; text: string }) =>
+      unwrap(api.POST('/api/v1/comments/{id}/replies', { ...commentPath(id), body: { text } })),
+    onSuccess: refresh,
+  });
+}
+
+/** Curte (`liked: true`) ou tira a curtida; a contagem volta na resposta e a lista recarrega. */
+export function useLikeComment(itemKey: string) {
+  const refresh = useRefreshItem(itemKey);
+  return useMutation({
+    mutationFn: ({ id, liked }: { id: string; liked: boolean }) =>
+      unwrap(
+        liked
+          ? api.PUT('/api/v1/comments/{id}/like', commentPath(id))
+          : api.DELETE('/api/v1/comments/{id}/like', commentPath(id)),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+/** Mensagem para quem tentou votar, comentar, responder, curtir, editar ou excluir. */
 export function opinionErrorMessage(error: unknown, action: string) {
   if (error instanceof ApiError) {
     if (error.status === 404) return 'Este comentário ou item não existe mais.';
