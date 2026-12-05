@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import type { SessionUser } from '@/shared/api/client';
+import { checkImageFile, IMAGE_TYPES } from '@/shared/api/media';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { UserAvatar } from '@/shared/ui/user-avatar';
-import { AVATAR_TYPES, checkAvatarFile, useAvatarUpload } from '../hooks/use-avatar-upload';
+import { useAvatarUpload } from '../hooks/use-avatar-upload';
 
 /** Linha do avatar no cartão "Perfil" (Figma T8): foto, estado do envio e o botão de troca. */
 export function AvatarField({ user }: { user: SessionUser }) {
@@ -14,7 +15,7 @@ export function AvatarField({ user }: { user: SessionUser }) {
 
   const choose = (file: File | undefined) => {
     if (!file) return;
-    const problem = checkAvatarFile(file);
+    const problem = checkImageFile(file);
     setFileError(problem ?? undefined);
     if (!problem) upload(file);
   };
@@ -48,7 +49,7 @@ export function AvatarField({ user }: { user: SessionUser }) {
         <input
           ref={input}
           type="file"
-          accept={AVATAR_TYPES.join(',')}
+          accept={IMAGE_TYPES.join(',')}
           aria-label="Arquivo do avatar"
           className="sr-only"
           tabIndex={-1}

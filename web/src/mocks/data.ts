@@ -116,11 +116,32 @@ export interface MockGame {
   createdAt: string;
   publishedAt?: string;
   status: ApiSchemas['Game']['status'];
+  rejectReason?: ApiSchemas['Game']['rejectReason'];
+  /** Jogo criado pela tela: capa, imagens e versões enviadas; o estado sai deles. */
+  uploads?: MockGameUploads;
+}
+
+/** Versão com o tamanho declarado e o que de fato chegou ao bucket simulado. */
+export interface MockVersion {
+  id: string;
+  label: string;
+  notes: string;
+  filename: string;
+  declaredSize: number;
+  receivedBytes?: number;
+  status: 'pending' | 'ready';
+  createdAt: string;
+}
+
+export interface MockGameUploads {
+  coverMediaId?: string;
+  imageMediaIds: string[];
+  versions: MockVersion[];
 }
 
 const CAJUEIRO = '6730c0a1f0d898f00ceae902';
 const PIXELADOS = '6730c0a1f0d898f00ceae903';
-const MB = 1024 * 1024;
+export const MB = 1024 * 1024;
 
 type GameRow = [
   id: string,
@@ -306,7 +327,7 @@ export const seedGames: MockGame[] = [
       version: {
         id: `v-${id}`,
         label,
-        notes: '',
+        notes: id === '6740b0a1f0d898f00ceae101' ? 'Fase 3 mais fácil' : '',
         sizeBytes: sizeMb * MB,
         createdAt: publishedAt,
       },
@@ -332,7 +353,45 @@ export const seedGames: MockGame[] = [
     createdAt: '2026-12-01T15:00:00.000Z',
     status: 'pending',
   },
+  {
+    id: '6740b0a1f0d898f00ceae198',
+    devId: CAJUEIRO,
+    title: 'Fase Bônus',
+    description: 'Uma das imagens foi recusada.',
+    genre: 'platformer',
+    hue: 40,
+    screens: 1,
+    version: {
+      id: 'v-6740b0a1f0d898f00ceae198',
+      label: '0.1',
+      notes: '',
+      sizeBytes: 12 * MB,
+      createdAt: '2026-11-28T15:00:00.000Z',
+    },
+    downloadCount: 0,
+    likes: 0,
+    dislikes: 0,
+    createdAt: '2026-11-28T15:00:00.000Z',
+    status: 'rejected',
+    rejectReason: 'invalid_image',
+  },
 ];
+
+/** Versões anteriores à atual, para o histórico da tela de edição. */
+export const seedPastVersions: Record<
+  string,
+  { label: string; notes: string; sizeMb: number; createdAt: string }[]
+> = {
+  '6740b0a1f0d898f00ceae101': [
+    {
+      label: '1.1',
+      notes: 'Correções de colisão',
+      sizeMb: 47,
+      createdAt: '2026-11-12T15:00:00.000Z',
+    },
+    { label: '1.0', notes: 'Lançamento', sizeMb: 45, createdAt: '2026-11-05T15:00:00.000Z' },
+  ],
+};
 
 export type LibraryStatus = ApiSchemas['LibraryItem']['status'];
 
