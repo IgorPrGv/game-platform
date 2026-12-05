@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import {
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
   S3Client,
@@ -51,6 +52,18 @@ export class GameFiles implements OnApplicationShutdown {
       if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404)
         return undefined;
       throw error;
+    }
+  }
+
+  /** Apaga os objetos; no bucket versionado, as versões antigas expiram pela regra do ciclo de vida. */
+  async remove(keys: string[]) {
+    for (let start = 0; start < keys.length; start += 1000) {
+      await this.client.send(
+        new DeleteObjectsCommand({
+          Bucket: this.config.s3Bucket,
+          Delete: { Objects: keys.slice(start, start + 1000).map((Key) => ({ Key })), Quiet: true },
+        }),
+      );
     }
   }
 

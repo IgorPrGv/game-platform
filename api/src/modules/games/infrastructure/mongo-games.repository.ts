@@ -45,13 +45,16 @@ export interface Game extends GameInput {
   publishedAt?: Date;
 }
 
-type MediaInfo = {
+export type MediaInfo = {
   _id: mongo.ObjectId;
   key?: string;
   thumbKey?: string;
   status: 'pending' | 'ready' | 'rejected';
   reason?: Game['rejectReason'];
 };
+
+const mediaKeys = (media: MediaInfo[]) =>
+  media.flatMap(({ key, thumbKey }) => [key, thumbKey]).filter((key): key is string => !!key);
 
 @Injectable()
 export class MongoGamesRepository {
@@ -113,6 +116,66 @@ export class MongoGamesRepository {
         ? await collection.find(filters).sort(order).skip(offset).limit(pageSize).toArray()
         : [];
     return { games, total, page, pageSize };
+  }
+
+  async update(game: Game, input: Partial<GameInput>) {
+    const updated = await (
+      await this.collection()
+    ).findOneAndUpdate(
+      { _id: game._id, devId: game.devId },
+      {
+        $set: {
+          ...input,
+          ...(input.title !== undefined && { titleLower: input.title.toLowerCase() }),
+          updatedAt: new Date(),
+        },
+        $inc: { revision: 1 },
+      },
+      { returnDocument: 'after' },
+    );
+    if (!updated) throw new DomainError('NotFound');
+    return updated;
+  }
+
+  /** Tira a imagem do jogo e apaga o registro da mídia; devolve as chaves para apagar no S3. */
+  async detachImage(game: Game, mediaId: mongo.ObjectId) {
+    const result = await (
+      await this.collection()
+    ).updateOne(
+      { _id: game._id, devId: game.devId, imageMediaIds: mediaId },
+      {
+        $pull: { imageMediaIds: mediaId },
+        $set: { updatedAt: new Date() },
+        $inc: { revision: 1 },
+      },
+    );
+    if (!result.modifiedCount) throw new DomainError('NotFound');
+    const media = await (
+      await this.db()
+    )
+      .collection<MediaInfo>('media')
+      .findOneAndDelete({ _id: mediaId });
+    await this.refreshPublication(game._id);
+    return mediaKeys(media ? [media] : []);
+  }
+
+  /**
+   * Apaga o jogo e as mídias dele e marca o item como indisponível nas bibliotecas (a cópia do
+   * título fica). Devolve as chaves para apagar no S3.
+   */
+  async remove(game: Game) {
+    const db = await this.db();
+    const deleted = await (await this.collection()).deleteOne({ _id: game._id, devId: game.devId });
+    if (!deleted.deletedCount) throw new DomainError('NotFound');
+    const mediaCollection = db.collection<MediaInfo & { refId?: mongo.ObjectId }>('media');
+    const ids = [...(game.coverMediaId ? [game.coverMediaId] : []), ...game.imageMediaIds];
+    const filter = { $or: [{ refId: game._id }, { _id: { $in: ids } }] };
+    const media = await mediaCollection.find(filter).toArray();
+    await mediaCollection.deleteMany(filter);
+    await db
+      .collection('library')
+      .updateMany({ itemKey: `game:${game._id.toHexString()}` }, { $set: { unavailable: true } });
+    return [...mediaKeys(media), ...game.versions.map((version) => version.fileKey)];
   }
 
   async addVersion(game: Game, version: Version) {
