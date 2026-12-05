@@ -116,6 +116,27 @@ export interface MockGame {
   createdAt: string;
   publishedAt?: string;
   status: ApiSchemas['Game']['status'];
+  rejectReason?: ApiSchemas['Game']['rejectReason'];
+  /** Jogo criado pela tela: capa, imagens e versões enviadas; o estado sai deles. */
+  uploads?: MockGameUploads;
+}
+
+/** Versão com o tamanho declarado e o que de fato chegou ao bucket simulado. */
+export interface MockVersion {
+  id: string;
+  label: string;
+  notes: string;
+  filename: string;
+  declaredSize: number;
+  receivedBytes?: number;
+  status: 'pending' | 'ready';
+  createdAt: string;
+}
+
+export interface MockGameUploads {
+  coverMediaId?: string;
+  imageMediaIds: string[];
+  versions: MockVersion[];
 }
 
 const CAJUEIRO = '6730c0a1f0d898f00ceae902';
@@ -331,6 +352,28 @@ export const seedGames: MockGame[] = [
     dislikes: 0,
     createdAt: '2026-12-01T15:00:00.000Z',
     status: 'pending',
+  },
+  {
+    id: '6740b0a1f0d898f00ceae198',
+    devId: CAJUEIRO,
+    title: 'Fase Bônus',
+    description: 'Uma das imagens foi recusada.',
+    genre: 'platformer',
+    hue: 40,
+    screens: 1,
+    version: {
+      id: 'v-6740b0a1f0d898f00ceae198',
+      label: '0.1',
+      notes: '',
+      sizeBytes: 12 * MB,
+      createdAt: '2026-11-28T15:00:00.000Z',
+    },
+    downloadCount: 0,
+    likes: 0,
+    dislikes: 0,
+    createdAt: '2026-11-28T15:00:00.000Z',
+    status: 'rejected',
+    rejectReason: 'invalid_image',
   },
 ];
 

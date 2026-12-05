@@ -26,7 +26,7 @@ describe('rotas', () => {
     ['/biblioteca', 'Minha biblioteca'],
     ['/conta', 'Minha conta'],
     ['/dev/jogos', 'Meus jogos'],
-    ['/dev/jogos/novo', 'Novo jogo'],
+    ['/dev/jogos/novo', 'Publicar novo jogo'],
     ['/dev/jogos/abc', 'Editar jogo'],
   ])('%s abre "%s" para quem tem sessão de desenvolvedor', async (path, name) => {
     mockDb.signIn('cajueiro');

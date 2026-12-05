@@ -1,7 +1,7 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import type { OffersPage, Problem } from '@/shared/api/client';
 import type { paths } from '@/shared/api/schema';
-import { offersUpdatedAt, type GameGenre, type LibraryStatus } from './data';
+import { offersUpdatedAt, type GameGenre, type LibraryStatus, type MockGame } from './data';
 import { mockDb, toBase64 } from './db';
 
 /** Caminho do contrato no formato do MSW: só aceita rotas que existem no `openapi.json`. */
@@ -34,6 +34,8 @@ function problem(status: number, code: string, detail: string, errors?: Problem[
 }
 
 const unauthenticated = () => problem(401, 'unauthenticated', 'A sessão é inválida ou expirou.');
+const forbidden = () => problem(403, 'forbidden', 'Sem permissão para este recurso.');
+const notFound = () => problem(404, 'not_found', 'Recurso não encontrado.');
 const invalid = (path: string, message: string) =>
   problem(400, 'validation_failed', 'Dados inválidos.', [{ path, message }]);
 
@@ -150,19 +152,33 @@ export const mediaHandlers = [
     const contentType = text(body.contentType);
     const purpose = text(body.purpose);
     const size = typeof body.sizeBytes === 'number' ? body.sizeBytes : 0;
-    if (purpose !== 'avatar') return problem(501, 'not_implemented', 'Simulação só de avatar.');
+    if (purpose !== 'avatar' && purpose !== 'game-cover' && purpose !== 'game-image') {
+      return problem(501, 'not_implemented', 'Simulação só de avatar, capa e imagem de jogo.');
+    }
     if (contentType !== 'image/jpeg' && contentType !== 'image/png') {
       return invalid('contentType', 'Tipo de arquivo inválido');
     }
     if (size < 1 || size > 5_242_880) return invalid('sizeBytes', 'Tamanho inválido');
 
-    const item = mockDb.createMedia(account.id, purpose, contentType);
+    // Capa e imagens pertencem a um jogo do próprio dev e entram nele já no pedido, como na API.
+    const game =
+      purpose === 'avatar' ? undefined : mockDb.games.find(({ id }) => id === text(body.gameId));
+    if (purpose !== 'avatar') {
+      if (!game) return problem(404, 'not_found', 'Recurso não encontrado.');
+      if (game.devId !== account.id) return forbidden();
+      if (purpose === 'game-image' && mockDb.imageCount(game) >= 3) {
+        return problem(409, 'invalid_state', 'O jogo já tem 3 imagens.');
+      }
+    }
+
+    const item = mockDb.createMedia(account.id, purpose, contentType, game?.id);
+    if (game) mockDb.attachGameMedia(game, item);
     return HttpResponse.json(
       {
         mediaId: item.id,
         upload: {
           url: new URL(MOCK_BUCKET_PATH, request.url).href,
-          fields: { key: `quarantine/avatar/${item.id}`, 'Content-Type': contentType },
+          fields: { key: `quarantine/${purpose}/${item.id}`, 'Content-Type': contentType },
         },
         expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
       },
@@ -184,9 +200,13 @@ export const mediaHandlers = [
     const parts = await readMultipart(request);
     const key = parts.get('key');
     const file = parts.get('file');
-    const mediaId = key ? new TextDecoder().decode(key).split('/').at(-1) : undefined;
-    if (!mediaId || !file) return new HttpResponse(null, { status: 400 });
-    const stored = mockDb.receiveUpload(mediaId, file);
+    if (!key || !file) return new HttpResponse(null, { status: 400 });
+    // games/{gameId}/{versionId}/{arquivo} é build; o resto é imagem em quarentena.
+    const [prefix, gameId = '', versionId = ''] = new TextDecoder().decode(key).split('/');
+    const stored =
+      prefix === 'games'
+        ? mockDb.receiveBuild(gameId, versionId, file.length)
+        : mockDb.receiveUpload(new TextDecoder().decode(key).split('/').at(-1) ?? '', file);
     return new HttpResponse(null, { status: stored ? 204 : 403 });
   }),
 ];
@@ -272,6 +292,20 @@ const GENRES: GameGenre[] = [
   'other',
 ];
 
+// Mesma regra da API: sem caminho nem caracteres de controle.
+// eslint-disable-next-line no-control-regex
+const BUILD_NAME = /^[^/:\\\x00-\x1f]+\.(?:apk|zip)$/i;
+const MAX_BUILD_BYTES = 104_857_600;
+
+/** Jogo do dev da sessão, ou a resposta de erro (sem sessão, inexistente ou de outro dev). */
+function ownGame(id: string): MockGame | Response {
+  const account = mockDb.currentAccount();
+  if (!account) return unauthenticated();
+  const game = mockDb.games.find((item) => item.id === id);
+  if (!game) return notFound();
+  return game.devId === account.id ? game : forbidden();
+}
+
 /** Um .zip vazio (só o registro de fim); basta para o navegador salvar um arquivo. */
 const EMPTY_ZIP = new Uint8Array([0x50, 0x4b, 0x05, 0x06, ...new Array<number>(18).fill(0)]);
 
@@ -313,6 +347,101 @@ export const gamesHandlers = [
     return game
       ? HttpResponse.json(mockDb.gameDetail(game))
       : problem(404, 'not_found', 'Recurso não encontrado.');
+  }),
+
+  http.post(route('/api/v1/games'), async ({ request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    if (!account.roles.includes('dev')) return forbidden();
+    const body = await readJson(request);
+    const title = text(body.title);
+    const description = text(body.description);
+    const genre = text(body.genre) as GameGenre;
+    if (title.length < 3 || title.length > 80) return invalid('title', 'Título inválido');
+    if (description.length > 2000) return invalid('description', 'Descrição longa demais');
+    if (!GENRES.includes(genre)) return invalid('genre', 'Gênero inválido');
+
+    const game = mockDb.createGame(account.id, { title, description, genre });
+    return HttpResponse.json(mockDb.gameDetail(game), { status: 201 });
+  }),
+
+  http.get(route('/api/v1/me/games'), ({ request }) => {
+    const account = mockDb.currentAccount();
+    if (!account) return unauthenticated();
+    if (!account.roles.includes('dev')) return forbidden();
+    const params = new URL(request.url).searchParams;
+    const page = Number(params.get('page') ?? 1);
+    const pageSize = Number(params.get('pageSize') ?? 20);
+    if (!Number.isInteger(page) || page < 1) return invalid('page', 'Página inválida');
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50) {
+      return invalid('pageSize', 'Tamanho de página inválido');
+    }
+    const games = mockDb.myGames(account.id);
+    return HttpResponse.json({
+      items: games
+        .slice((page - 1) * pageSize, page * pageSize)
+        .map((game) => mockDb.gameDetail(game)),
+      page,
+      pageSize,
+      total: games.length,
+    });
+  }),
+
+  http.delete(route('/api/v1/games/{id}/images/{mediaId}'), ({ params }) => {
+    const owned = ownGame(String(params.id));
+    if (owned instanceof Response) return owned;
+    return mockDb.removeGameImage(owned, String(params.mediaId))
+      ? new HttpResponse(null, { status: 204 })
+      : notFound();
+  }),
+
+  http.post(route('/api/v1/games/{id}/versions'), async ({ request, params }) => {
+    const owned = ownGame(String(params.id));
+    if (owned instanceof Response) return owned;
+    const body = await readJson(request);
+    const label = text(body.label);
+    const notes = text(body.notes);
+    const filename = text(body.filename);
+    const size = typeof body.sizeBytes === 'number' ? body.sizeBytes : 0;
+    if (label.length < 1 || label.length > 20) return invalid('label', 'Rótulo inválido');
+    if (notes.length > 1000) return invalid('notes', 'Notas longas demais');
+    if (!BUILD_NAME.test(filename)) return invalid('filename', 'Use um arquivo .apk ou .zip');
+    if (!Number.isInteger(size) || size < 1 || size > MAX_BUILD_BYTES) {
+      return invalid('sizeBytes', 'Tamanho inválido');
+    }
+    if ((owned.uploads?.versions.length ?? 0) >= 20) {
+      return problem(409, 'invalid_state', 'O jogo já tem 20 versões.');
+    }
+
+    const version = mockDb.createVersion(owned, { label, notes, filename, sizeBytes: size });
+    return HttpResponse.json(
+      {
+        versionId: version.id,
+        upload: {
+          url: new URL(MOCK_BUCKET_PATH, request.url).href,
+          fields: {
+            key: `games/${owned.id}/${version.id}/${filename}`,
+            'Content-Type': 'application/octet-stream',
+          },
+        },
+        expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+      },
+      { status: 201 },
+    );
+  }),
+
+  http.post(route('/api/v1/games/{id}/versions/{versionId}/complete'), ({ params }) => {
+    const owned = ownGame(String(params.id));
+    if (owned instanceof Response) return owned;
+    const version = mockDb.findVersion(owned, String(params.versionId));
+    if (!version) return notFound();
+    // Como o HeadObject da API: o arquivo precisa existir com o tamanho declarado.
+    if (version.receivedBytes !== version.declaredSize) {
+      return problem(409, 'invalid_state', 'O arquivo não chegou ou tem outro tamanho.');
+    }
+    version.status = 'ready';
+    mockDb.refreshGame(owned);
+    return HttpResponse.json(mockDb.versionView(version));
   }),
 
   http.post(route('/api/v1/games/{id}/download'), ({ params }) => {
@@ -414,7 +543,6 @@ export const libraryHandlers = [
   }),
 ];
 
-const notFound = () => problem(404, 'not_found', 'Recurso não encontrado.');
 const COMMENT_MAX = 1000;
 
 /** Texto de comentário: obrigatório, até 1000 caracteres depois de tirar os espaços das pontas. */
