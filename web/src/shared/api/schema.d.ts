@@ -2969,17 +2969,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Rota disponível como esboço (not_implemented). */
-            501: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
         };
     };
     putLibraryItem: {
@@ -3077,17 +3066,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Rota disponível como esboço (not_implemented). */
-            501: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
         };
     };
     deleteLibraryItem: {
@@ -3156,17 +3134,6 @@ export interface operations {
             };
             /** @description Erro interno (internal_error). */
             500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Rota disponível como esboço (not_implemented). */
-            501: {
                 headers: {
                     /** @description Identificador da requisição. */
                     "X-Request-Id"?: string;

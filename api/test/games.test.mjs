@@ -33,6 +33,8 @@ test(
     delete process.env.AWS_PROFILE;
     const { createApp } = await import('../dist/create-app.js');
     const { MongoConnection } = await import('../dist/shared/mongo/mongo.module.js');
+    const { OffersService } = await import('../dist/modules/offers/application/offers.service.js');
+    const { DomainError } = await import('../dist/shared/errors/domain-error.js');
     const { MediaService } = await import('../dist/modules/media/application/media.service.js');
     const app = await createApp({ logging: false });
     const s3 = new S3Client({ region: 'us-east-1', endpoint, credentials, forcePathStyle: true });
@@ -52,7 +54,7 @@ test(
           },
           body: body === undefined ? undefined : JSON.stringify(body),
         });
-        const json = await response.json();
+        const json = response.status === 204 ? {} : await response.json();
         assert.equal(response.status, status, JSON.stringify(json));
         return { ...json, cookie: response.headers.get('set-cookie')?.split(';')[0] };
       }
@@ -160,11 +162,31 @@ test(
         (await request(download, { method: 'POST', cookie: player.cookie, status: 403 })).code,
         'not_in_library',
       );
-      await connection.db.collection('library').insertOne({
-        userId: new mongo.ObjectId(player.id),
-        itemKey: `game:${game.id}`,
-        status: 'owned',
-      });
+      const gameEntry = `/library/items/game:${game.id}`;
+      const put = (path, status, expected = 200) =>
+        request(path, { method: 'PUT', cookie: player.cookie, body: { status }, status: expected });
+      const pair = await Promise.all([put(gameEntry, 'owned'), put(gameEntry, 'owned')]);
+      assert.equal(pair[0].addedAt, pair[1].addedAt);
+      assert.equal((await request('/library?kind=game', { cookie: player.cookie })).total, 1);
+      assert.equal((await request('/library', { cookie: stranger.cookie })).total, 0);
+      assert.equal((await put(gameEntry, 'playing')).status, 'playing');
+      await request('/library', { status: 401 });
+
+      let offerAvailable = true;
+      app.get(OffersService).get = async () => {
+        if (!offerAvailable) throw new DomainError('NotFound');
+        return { title: 'Example sale', thumbUrl: 'https://example.com/thumb.jpg' };
+      };
+      const offerEntry = '/library/items/offer:123';
+      assert.equal((await put(offerEntry, 'wishlist')).title, 'Example sale');
+      offerAvailable = false;
+      assert.equal((await put(offerEntry, 'owned')).unavailable, false);
+      assert.equal(
+        (await request('/library?kind=offer&status=owned', { cookie: player.cookie })).total,
+        1,
+      );
+      await put('/library/items/offer:456', 'owned', 404);
+
       const ticket = await request(download, { method: 'POST', cookie: player.cookie });
       const file = await fetch(ticket.url);
       assert.ok(file.ok);
@@ -264,6 +286,13 @@ test(
         .collection('library')
         .findOne({ itemKey: `game:${game.id}` });
       assert.equal(entry.unavailable, true);
+      const library = await request('/library?kind=game', { cookie: player.cookie });
+      assert.equal(library.items[0].title, input.title);
+      assert.equal(library.items[0].unavailable, true);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await remove(gameEntry, player.cookie);
+      }
+      assert.equal((await request('/library?kind=game', { cookie: player.cookie })).total, 0);
       assert.equal(
         await connection.db
           .collection('media')
