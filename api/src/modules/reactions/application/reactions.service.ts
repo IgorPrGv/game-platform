@@ -32,7 +32,7 @@ export class ReactionsService {
     return this.reactions.summary(key, userId);
   }
 
-  private async requireVisible(itemKey: string, userId?: string) {
+  async requireVisible(itemKey: string, userId?: string) {
     if (itemKey.startsWith('game:')) {
       const id = itemKey.slice('game:'.length).toLowerCase();
       const game = await this.games.find(id);

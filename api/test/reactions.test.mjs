@@ -40,7 +40,7 @@ test(
           },
           body: body === undefined ? undefined : JSON.stringify(body),
         });
-        const result = await res.json();
+        const result = res.status === 204 ? undefined : await res.json();
         assert.equal(res.status, status, JSON.stringify(result));
         return { result, cookie: res.headers.get('set-cookie')?.split(';')[0] };
       }
@@ -56,9 +56,10 @@ test(
       const id = new mongo.ObjectId();
       const gameKey = `game:${id}`;
       await db.collection('games').insertOne({ _id: id, status: 'published' });
-      await db
-        .collection('comments')
-        .insertMany([{ itemKey: gameKey }, { itemKey: gameKey, deleted: true }]);
+      await db.collection('comments').insertMany([
+        { itemKey: gameKey, parentId: new mongo.ObjectId() },
+        { itemKey: gameKey, parentId: new mongo.ObjectId(), deleted: true },
+      ]);
       const item = `/items/${gameKey}`;
       const put = (cookie, value, status = 200) =>
         request(`${item}/reaction`, { method: 'PUT', cookie, body: { value }, status });
@@ -90,6 +91,43 @@ test(
         });
         assert.deepEqual([result.likes, result.dislikes, result.myReaction], [1, 0, undefined]);
       }
+      const comments = `${item}/comments`;
+      const createComment = (text, cookie, status = 201) =>
+        request(comments, { method: 'POST', body: { text }, cookie, status });
+      await createComment('Anonymous comment', undefined, 401);
+      await createComment('  ', alice.cookie, 400);
+      const { result: first } = await createComment('First comment', alice.cookie);
+      const { result: latest } = await createComment('Latest comment', alice.cookie);
+      const firstRoute = `/comments/${first.id}`;
+      const latestRoute = `/comments/${latest.id}`;
+      assert.equal((await request(`${comments}?pageSize=1`)).result.items[0].id, latest.id);
+      assert.equal(first.author.username, 'alice');
+      await request(firstRoute, {
+        method: 'PATCH',
+        body: { text: 'Other user' },
+        cookie: bob.cookie,
+        status: 403,
+      });
+      const { result: edited } = await request(firstRoute, {
+        method: 'PATCH',
+        body: { text: 'Edited' },
+        cookie: alice.cookie,
+      });
+      assert.equal(edited.text, 'Edited');
+      await request(latestRoute, { method: 'DELETE', cookie: bob.cookie, status: 403 });
+      await request(latestRoute, { method: 'DELETE', cookie: alice.cookie, status: 204 });
+      assert.equal(
+        await db.collection('comments').countDocuments({ _id: new mongo.ObjectId(latest.id) }),
+        0,
+      );
+
+      await db
+        .collection('comments')
+        .insertOne({ parentId: new mongo.ObjectId(first.id), itemKey: gameKey, text: 'Reply' });
+      await request(firstRoute, { method: 'DELETE', cookie: alice.cookie, status: 204 });
+      const { result: page } = await request(comments);
+      const removed = page.items.find((comment) => comment.id === first.id);
+      assert.deepEqual([removed.deleted, removed.text, removed.replyCount], [true, null, 1]);
       await db.collection('games').updateOne({ _id: id }, { $set: { status: 'pending' } });
       await request(`${item}/summary`, { cookie: alice.cookie, status: 404 });
 

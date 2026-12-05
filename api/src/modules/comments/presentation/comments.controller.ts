@@ -1,12 +1,28 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ApiContract, contractStub } from '../../../shared/http/api-contract.js';
 import * as s from '../../../shared/http/contract-schemas.js';
 
+import type { SessionRequest } from '../../../shared/auth/roles.guard.js';
+import { OptionalSession, RequireSession } from '../../../shared/auth/session.guard.js';
+import { CommentsService } from '../application/comments.service.js';
+
 const itemParams = z.strictObject({ itemKey: s.itemKey });
 const idParams = z.strictObject({ id: s.id });
-const commentTextBody = z.strictObject({ text: z.string().min(1).max(1000) });
+const commentTextBody = z.strictObject({ text: z.string().max(1000).trim().min(1) });
 const createCommentBody = commentTextBody.extend({
   imageMediaIds: z.array(s.id).max(3).optional(),
 });
@@ -14,22 +30,39 @@ const createCommentBody = commentTextBody.extend({
 @ApiTags('comments')
 @Controller()
 export class CommentsController {
+  constructor(private readonly comments: CommentsService) {}
+
   @Get('items/:itemKey/comments')
-  @ApiContract({ access: 'public', response: s.page(s.comment), errors: [400, 404] })
+  @OptionalSession(true)
+  @ApiContract({
+    access: 'public',
+    response: s.page(s.comment),
+    errors: [400, 404],
+    implemented: true,
+  })
   listComments(
-    @Param({ schema: itemParams }) _param: z.infer<typeof itemParams>,
-    @Query({ schema: s.pagination }) _query: z.infer<typeof s.pagination>,
+    @Param({ schema: itemParams }) { itemKey }: z.infer<typeof itemParams>,
+    @Query({ schema: s.pagination }) query: z.infer<typeof s.pagination>,
+    @Req() request: SessionRequest,
   ) {
-    return contractStub();
+    return this.comments.list(itemKey, query, request.user?.id);
   }
 
   @Post('items/:itemKey/comments')
-  @ApiContract({ access: 'session', status: 201, response: s.comment, errors: [400, 404] })
+  @RequireSession(true)
+  @ApiContract({
+    access: 'session',
+    status: 201,
+    response: s.comment,
+    errors: [400, 404],
+    implemented: true,
+  })
   createComment(
-    @Param({ schema: itemParams }) _param: z.infer<typeof itemParams>,
-    @Body({ schema: createCommentBody }) _body: z.infer<typeof createCommentBody>,
+    @Param({ schema: itemParams }) { itemKey }: z.infer<typeof itemParams>,
+    @Body({ schema: createCommentBody }) { text, imageMediaIds }: z.infer<typeof createCommentBody>,
+    @Req() request: SessionRequest,
   ) {
-    return contractStub();
+    return this.comments.create(itemKey, request.user!.id, text, imageMediaIds);
   }
 
   @Get('comments/:id/replies')
@@ -60,18 +93,25 @@ export class CommentsController {
   }
 
   @Patch('comments/:id')
-  @ApiContract({ access: 'author', response: s.comment, errors: [400, 404] })
+  @RequireSession(true)
+  @ApiContract({ access: 'author', response: s.comment, errors: [400, 404], implemented: true })
   updateComment(
-    @Param({ schema: idParams }) _param: z.infer<typeof idParams>,
-    @Body({ schema: commentTextBody }) _body: z.infer<typeof commentTextBody>,
+    @Param({ schema: idParams }) { id }: z.infer<typeof idParams>,
+    @Body({ schema: commentTextBody }) { text }: z.infer<typeof commentTextBody>,
+    @Req() request: SessionRequest,
   ) {
-    return contractStub();
+    return this.comments.update(id, request.user!.id, text);
   }
 
   @Delete('comments/:id')
-  @ApiContract({ access: 'author', status: 204, errors: [404] })
-  deleteComment(@Param({ schema: idParams }) _param: z.infer<typeof idParams>) {
-    return contractStub();
+  @RequireSession(true)
+  @HttpCode(204)
+  @ApiContract({ access: 'author', status: 204, errors: [404], implemented: true })
+  deleteComment(
+    @Param({ schema: idParams }) { id }: z.infer<typeof idParams>,
+    @Req() request: SessionRequest,
+  ) {
+    return this.comments.remove(id, request.user!.id);
   }
 
   @Put('comments/:id/like')

@@ -10,5 +10,6 @@ import { ReactionsController } from './presentation/reactions.controller.js';
   imports: [MongoModule, GamesModule, OffersModule],
   controllers: [ReactionsController],
   providers: [ReactionsService, MongoReactionsRepository],
+  exports: [ReactionsService],
 })
 export class ReactionsModule {}
