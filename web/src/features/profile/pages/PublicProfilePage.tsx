@@ -6,6 +6,7 @@ import { ErrorAlert } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Loading } from '@/shared/ui/loading';
+import { PageTitle } from '@/shared/ui/page-title';
 import { StateMessage } from '@/shared/ui/state-message';
 import { UserAvatar } from '@/shared/ui/user-avatar';
 import { GameCard } from '@/features/games/components/GameCard';
@@ -51,7 +52,7 @@ export function PublicProfilePage() {
         />
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl leading-9 font-bold">{profile.displayName}</h1>
+            <PageTitle className="leading-9">{profile.displayName}</PageTitle>
             {isDev && <Badge variant="secondary">Desenvolvedor</Badge>}
           </div>
           <p className="text-sm leading-5 text-muted-foreground">@{profile.username}</p>

@@ -96,7 +96,7 @@ function Summary({ games, total }: { games: Game[]; total: number }) {
 
 function GamesTable({ games }: { games: Game[] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card text-card-foreground">
+    <div className="relative overflow-x-auto rounded-lg border bg-card text-card-foreground">
       <table className="w-full min-w-[880px] text-sm leading-5">
         <thead className="border-b bg-muted text-left text-xs leading-4 font-semibold text-muted-foreground">
           <tr>
