@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ApiContract, contractStub } from '../../../shared/http/api-contract.js';
+import { ApiContract } from '../../../shared/http/api-contract.js';
 import * as s from '../../../shared/http/contract-schemas.js';
 
 import type { SessionRequest } from '../../../shared/auth/roles.guard.js';
@@ -83,24 +83,36 @@ export class GamesController {
   }
 
   @Patch('games/:id')
-  @ApiContract({ access: 'owner', response: s.ownGame, errors: [400, 404] })
+  @Roles(['dev'])
+  @ApiContract({ access: 'owner', response: s.ownGame, errors: [400, 404], implemented: true })
   updateGame(
-    @Param({ schema: idParams }) _param: z.infer<typeof idParams>,
-    @Body({ schema: updateGameBody }) _body: z.infer<typeof updateGameBody>,
+    @Param({ schema: idParams }) { id }: z.infer<typeof idParams>,
+    @Body({ schema: updateGameBody }) body: z.infer<typeof updateGameBody>,
+    @Req() request: SessionRequest,
   ) {
-    return contractStub();
+    return this.games.update(id, request.user!.id, body);
   }
 
   @Delete('games/:id/images/:mediaId')
-  @ApiContract({ access: 'owner', status: 204, errors: [404] })
-  deleteGameImage(@Param({ schema: gameMediaParams }) _param: z.infer<typeof gameMediaParams>) {
-    return contractStub();
+  @HttpCode(204)
+  @Roles(['dev'])
+  @ApiContract({ access: 'owner', status: 204, errors: [404], implemented: true })
+  async deleteGameImage(
+    @Param({ schema: gameMediaParams }) { id, mediaId }: z.infer<typeof gameMediaParams>,
+    @Req() request: SessionRequest,
+  ) {
+    await this.games.removeImage(id, mediaId, request.user!.id);
   }
 
   @Delete('games/:id')
-  @ApiContract({ access: 'owner', status: 204, errors: [404] })
-  deleteGame(@Param({ schema: idParams }) _param: z.infer<typeof idParams>) {
-    return contractStub();
+  @HttpCode(204)
+  @Roles(['dev'])
+  @ApiContract({ access: 'owner', status: 204, errors: [404], implemented: true })
+  async deleteGame(
+    @Param({ schema: idParams }) { id }: z.infer<typeof idParams>,
+    @Req() request: SessionRequest,
+  ) {
+    await this.games.remove(id, request.user!.id);
   }
 
   @Get('me/games')
@@ -147,9 +159,18 @@ export class GamesController {
   }
 
   @Get('games/:id/versions')
-  @ApiContract({ access: 'owner', response: z.array(s.gameVersion), errors: [404] })
-  listGameVersions(@Param({ schema: idParams }) _param: z.infer<typeof idParams>) {
-    return contractStub();
+  @Roles(['dev'])
+  @ApiContract({
+    access: 'owner',
+    response: z.array(s.gameVersion),
+    errors: [404],
+    implemented: true,
+  })
+  listGameVersions(
+    @Param({ schema: idParams }) { id }: z.infer<typeof idParams>,
+    @Req() request: SessionRequest,
+  ) {
+    return this.games.versions(id, request.user!.id);
   }
 
   @Post('games/:id/download')

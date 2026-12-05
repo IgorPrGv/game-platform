@@ -622,6 +622,28 @@ export interface components {
             status?: "pending" | "published" | "rejected";
             /** @enum {string} */
             rejectReason?: "invalid_image" | "flagged" | "unavailable";
+            coverMedia?: {
+                id: string;
+                /** @enum {string} */
+                purpose: "avatar" | "game-cover" | "game-image" | "comment-image";
+                /** @enum {string} */
+                status: "pending" | "ready" | "rejected";
+                url?: string;
+                thumbUrl?: string;
+                /** @enum {string} */
+                reason?: "invalid_image" | "flagged" | "unavailable";
+            };
+            imageMedia?: {
+                id: string;
+                /** @enum {string} */
+                purpose: "avatar" | "game-cover" | "game-image" | "comment-image";
+                /** @enum {string} */
+                status: "pending" | "ready" | "rejected";
+                url?: string;
+                thumbUrl?: string;
+                /** @enum {string} */
+                reason?: "invalid_image" | "flagged" | "unavailable";
+            }[];
         };
         OwnGame: {
             id: string;
@@ -656,6 +678,28 @@ export interface components {
             status: "pending" | "published" | "rejected";
             /** @enum {string} */
             rejectReason?: "invalid_image" | "flagged" | "unavailable";
+            coverMedia?: {
+                id: string;
+                /** @enum {string} */
+                purpose: "avatar" | "game-cover" | "game-image" | "comment-image";
+                /** @enum {string} */
+                status: "pending" | "ready" | "rejected";
+                url?: string;
+                thumbUrl?: string;
+                /** @enum {string} */
+                reason?: "invalid_image" | "flagged" | "unavailable";
+            };
+            imageMedia: {
+                id: string;
+                /** @enum {string} */
+                purpose: "avatar" | "game-cover" | "game-image" | "comment-image";
+                /** @enum {string} */
+                status: "pending" | "ready" | "rejected";
+                url?: string;
+                thumbUrl?: string;
+                /** @enum {string} */
+                reason?: "invalid_image" | "flagged" | "unavailable";
+            }[];
         };
         GameVersion: {
             id: string;
@@ -1464,6 +1508,28 @@ export interface operations {
                         status: "pending";
                         /** @enum {string} */
                         rejectReason?: "invalid_image" | "flagged" | "unavailable";
+                        coverMedia?: {
+                            id: string;
+                            /** @enum {string} */
+                            purpose: "avatar" | "game-cover" | "game-image" | "comment-image";
+                            /** @enum {string} */
+                            status: "pending" | "ready" | "rejected";
+                            url?: string;
+                            thumbUrl?: string;
+                            /** @enum {string} */
+                            reason?: "invalid_image" | "flagged" | "unavailable";
+                        };
+                        imageMedia: {
+                            id: string;
+                            /** @enum {string} */
+                            purpose: "avatar" | "game-cover" | "game-image" | "comment-image";
+                            /** @enum {string} */
+                            status: "pending" | "ready" | "rejected";
+                            url?: string;
+                            thumbUrl?: string;
+                            /** @enum {string} */
+                            reason?: "invalid_image" | "flagged" | "unavailable";
+                        }[];
                     };
                 };
             };
@@ -1667,17 +1733,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Rota disponível como esboço (not_implemented). */
-            501: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
         };
     };
     updateGame: {
@@ -1777,17 +1832,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Rota disponível como esboço (not_implemented). */
-            501: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
         };
     };
     deleteGameImage: {
@@ -1866,17 +1910,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Rota disponível como esboço (not_implemented). */
-            501: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
         };
     };
     listMyGames: {
@@ -1933,6 +1966,28 @@ export interface operations {
                             status: "pending" | "published" | "rejected";
                             /** @enum {string} */
                             rejectReason?: "invalid_image" | "flagged" | "unavailable";
+                            coverMedia?: {
+                                id: string;
+                                /** @enum {string} */
+                                purpose: "avatar" | "game-cover" | "game-image" | "comment-image";
+                                /** @enum {string} */
+                                status: "pending" | "ready" | "rejected";
+                                url?: string;
+                                thumbUrl?: string;
+                                /** @enum {string} */
+                                reason?: "invalid_image" | "flagged" | "unavailable";
+                            };
+                            imageMedia: {
+                                id: string;
+                                /** @enum {string} */
+                                purpose: "avatar" | "game-cover" | "game-image" | "comment-image";
+                                /** @enum {string} */
+                                status: "pending" | "ready" | "rejected";
+                                url?: string;
+                                thumbUrl?: string;
+                                /** @enum {string} */
+                                reason?: "invalid_image" | "flagged" | "unavailable";
+                            }[];
                         }[];
                         page: number;
                         pageSize: number;
@@ -2075,17 +2130,6 @@ export interface operations {
             };
             /** @description Erro interno (internal_error). */
             500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Rota disponível como esboço (not_implemented). */
-            501: {
                 headers: {
                     /** @description Identificador da requisição. */
                     "X-Request-Id"?: string;
