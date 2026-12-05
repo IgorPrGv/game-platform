@@ -89,3 +89,28 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+  api-integration:
+    name: API integration (Compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            functions/package-lock.json
+      - run: npm --prefix api ci
+      - run: npm --prefix functions ci
+      - run: npm --prefix functions run build:media
+      - run: cp .env.example .env
+      - run: npm run local:up
+      - run: npm --prefix api run test:integration
+      - name: Logs dos serviços
+        if: failure()
+        run: docker compose logs --no-color --tail=150
+      - name: Parar serviços
+        if: always()
+        run: npm run local:down
