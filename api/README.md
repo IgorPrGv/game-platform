@@ -53,3 +53,16 @@ Para testar o fluxo com o MongoDB e o SeaweedFS do Compose:
 npm --prefix api run build
 TEST_GAMES_COMPOSE=true node --env-file=.env --test api/test/games.test.mjs
 ```
+
+## Suíte de integração no Compose
+
+O job **API integration (Compose)** executa a suíte da API com MongoDB, DynamoDB Local, SeaweedFS, ElasticMQ e o bundle da Lambda de mídia. Para repetir o job na raiz do repositório com Node 24 e as portas padrão do Compose:
+
+```bash
+cp -n .env.example .env
+npm --prefix api ci
+npm --prefix functions ci
+npm --prefix functions run build:media
+npm run local:up
+npm --prefix api run test:integration
+```
