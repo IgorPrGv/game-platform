@@ -137,9 +137,11 @@ export const game = z.strictObject({
   publishedAt: utcDate.optional(),
   status: z.enum(['pending', 'published', 'rejected']).optional(),
   rejectReason: reason.optional(),
+  coverMedia: media.optional(),
+  imageMedia: z.array(media).optional(),
 });
 
-export const ownGame = game.required({ status: true });
+export const ownGame = game.required({ status: true, imageMedia: true });
 
 export const libraryItem = z.strictObject({
   itemKey,

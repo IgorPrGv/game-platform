@@ -81,18 +81,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "app_data" {
   depends_on = [aws_s3_bucket_versioning.app_data]
 }
 
-resource "aws_s3_bucket_cors_configuration" "app_data" {
-  bucket = aws_s3_bucket.this["app-data"].id
-
-  cors_rule {
-    allowed_methods = ["GET", "POST"]
-    allowed_origins = var.cors_origins
-    allowed_headers = ["*"]
-    expose_headers  = ["ETag"]
-    max_age_seconds = 3000
-  }
-}
-
 # DynamoDB
 resource "aws_dynamodb_table" "offers" {
   name         = "offers"

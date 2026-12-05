@@ -1564,6 +1564,137 @@
                         "flagged",
                         "unavailable"
                       ]
+                    },
+                    "coverMedia": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "purpose": {
+                          "type": "string",
+                          "enum": [
+                            "avatar",
+                            "game-cover",
+                            "game-image",
+                            "comment-image"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "ready",
+                            "rejected"
+                          ]
+                        },
+                        "url": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^\\/(?!\\/)"
+                            }
+                          ]
+                        },
+                        "thumbUrl": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^\\/(?!\\/)"
+                            }
+                          ]
+                        },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid_image",
+                            "flagged",
+                            "unavailable"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "purpose",
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "imageMedia": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "purpose": {
+                            "type": "string",
+                            "enum": [
+                              "avatar",
+                              "game-cover",
+                              "game-image",
+                              "comment-image"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "ready",
+                              "rejected"
+                            ]
+                          },
+                          "url": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^\\/(?!\\/)"
+                              }
+                            ]
+                          },
+                          "thumbUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^\\/(?!\\/)"
+                              }
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "invalid_image",
+                              "flagged",
+                              "unavailable"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "purpose",
+                          "status"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -1578,7 +1709,8 @@
                     "dislikes",
                     "commentCount",
                     "createdAt",
-                    "status"
+                    "status",
+                    "imageMedia"
                   ],
                   "additionalProperties": false
                 }
@@ -1977,24 +2109,6 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -2107,24 +2221,6 @@
           },
           "500": {
             "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
             "headers": {
               "X-Request-Id": {
                 "description": "Identificador da requisição.",
@@ -2263,24 +2359,6 @@
           },
           "500": {
             "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
             "headers": {
               "X-Request-Id": {
                 "description": "Identificador da requisição.",
@@ -2520,6 +2598,137 @@
                               "flagged",
                               "unavailable"
                             ]
+                          },
+                          "coverMedia": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "purpose": {
+                                "type": "string",
+                                "enum": [
+                                  "avatar",
+                                  "game-cover",
+                                  "game-image",
+                                  "comment-image"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "pending",
+                                  "ready",
+                                  "rejected"
+                                ]
+                              },
+                              "url": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^\\/(?!\\/)"
+                                  }
+                                ]
+                              },
+                              "thumbUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^\\/(?!\\/)"
+                                  }
+                                ]
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "invalid_image",
+                                  "flagged",
+                                  "unavailable"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "purpose",
+                              "status"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "imageMedia": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "purpose": {
+                                  "type": "string",
+                                  "enum": [
+                                    "avatar",
+                                    "game-cover",
+                                    "game-image",
+                                    "comment-image"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "ready",
+                                    "rejected"
+                                  ]
+                                },
+                                "url": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\/(?!\\/)"
+                                    }
+                                  ]
+                                },
+                                "thumbUrl": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\/(?!\\/)"
+                                    }
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "invalid_image",
+                                    "flagged",
+                                    "unavailable"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "purpose",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -2534,7 +2743,8 @@
                           "dislikes",
                           "commentCount",
                           "createdAt",
-                          "status"
+                          "status",
+                          "imageMedia"
                         ],
                         "additionalProperties": false
                       }
@@ -3027,24 +3237,6 @@
           },
           "500": {
             "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
             "headers": {
               "X-Request-Id": {
                 "description": "Identificador da requisição.",
@@ -4884,24 +5076,6 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           }
         },
         "summary": "",
@@ -5074,24 +5248,6 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -5229,24 +5385,6 @@
           },
           "500": {
             "description": "Erro interno (internal_error).",
-            "headers": {
-              "X-Request-Id": {
-                "description": "Identificador da requisição.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Rota disponível como esboço (not_implemented).",
             "headers": {
               "X-Request-Id": {
                 "description": "Identificador da requisição.",
@@ -7757,6 +7895,137 @@
               "flagged",
               "unavailable"
             ]
+          },
+          "coverMedia": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "purpose": {
+                "type": "string",
+                "enum": [
+                  "avatar",
+                  "game-cover",
+                  "game-image",
+                  "comment-image"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "ready",
+                  "rejected"
+                ]
+              },
+              "url": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\/(?!\\/)"
+                  }
+                ]
+              },
+              "thumbUrl": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\/(?!\\/)"
+                  }
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "invalid_image",
+                  "flagged",
+                  "unavailable"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "purpose",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "imageMedia": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "purpose": {
+                  "type": "string",
+                  "enum": [
+                    "avatar",
+                    "game-cover",
+                    "game-image",
+                    "comment-image"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "ready",
+                    "rejected"
+                  ]
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\/(?!\\/)"
+                    }
+                  ]
+                },
+                "thumbUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\/(?!\\/)"
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "invalid_image",
+                    "flagged",
+                    "unavailable"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "purpose",
+                "status"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -7939,6 +8208,137 @@
               "flagged",
               "unavailable"
             ]
+          },
+          "coverMedia": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "purpose": {
+                "type": "string",
+                "enum": [
+                  "avatar",
+                  "game-cover",
+                  "game-image",
+                  "comment-image"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "ready",
+                  "rejected"
+                ]
+              },
+              "url": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\/(?!\\/)"
+                  }
+                ]
+              },
+              "thumbUrl": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\/(?!\\/)"
+                  }
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "invalid_image",
+                  "flagged",
+                  "unavailable"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "purpose",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "imageMedia": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "purpose": {
+                  "type": "string",
+                  "enum": [
+                    "avatar",
+                    "game-cover",
+                    "game-image",
+                    "comment-image"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "ready",
+                    "rejected"
+                  ]
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\/(?!\\/)"
+                    }
+                  ]
+                },
+                "thumbUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\/(?!\\/)"
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "invalid_image",
+                    "flagged",
+                    "unavailable"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "purpose",
+                "status"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -7953,7 +8353,8 @@
           "dislikes",
           "commentCount",
           "createdAt",
-          "status"
+          "status",
+          "imageMedia"
         ],
         "additionalProperties": false
       },

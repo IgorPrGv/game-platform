@@ -10,6 +10,7 @@ import { ErrorAlert } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Loading } from '@/shared/ui/loading';
+import { PageTitle } from '@/shared/ui/page-title';
 import { StateMessage } from '@/shared/ui/state-message';
 import { OfferPrice } from '../components/OfferPrice';
 import { ratingLabel } from '../format';
@@ -62,7 +63,7 @@ export function OfferDetailPage() {
           className="aspect-[460/215] w-full shrink-0 rounded-lg bg-muted object-cover md:w-[460px]"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <h1 className="text-3xl leading-9 font-bold">{offer.title}</h1>
+          <PageTitle className="leading-9">{offer.title}</PageTitle>
           <ul aria-label="Selos" className="flex flex-wrap gap-2">
             <li>
               <Badge variant="secondary">Steam</Badge>

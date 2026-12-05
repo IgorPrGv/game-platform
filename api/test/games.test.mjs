@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { mongo } from 'mongoose';
 
 test(
   'T18a publishes games after cover and build approval and gates downloads',
@@ -206,14 +207,101 @@ test(
       );
       assert.equal((await request(route, { cookie: dev.cookie })).rejectReason, 'invalid_image');
       await request(route, { status: 404 });
-      await connection.db.collection('games').deleteOne({ title: input.title });
+
+      const owned = await request(route, { cookie: dev.cookie });
+      assert.equal(owned.coverMedia.id, cover.mediaId);
+      assert.equal(owned.coverMedia.status, 'ready');
+      assert.deepEqual(
+        owned.imageMedia.map(({ id, status, reason }) => ({ id, status, reason })),
+        [
+          { id: image.mediaId, status: 'ready', reason: undefined },
+          { id: rejected.mediaId, status: 'rejected', reason: 'invalid_image' },
+        ],
+      );
+      assert.equal(detail.imageMedia, undefined);
+
+      const edit = { title: 'Star Quest II', genre: 'rpg' };
+      await request(route, { method: 'PATCH', body: edit, cookie: stranger.cookie, status: 403 });
+      await request(route, {
+        method: 'PATCH',
+        body: { title: 'ab' },
+        cookie: dev.cookie,
+        status: 400,
+      });
+      const edited = await request(route, { method: 'PATCH', body: edit, cookie: dev.cookie });
+      assert.equal(edited.title, 'Star Quest II');
+      assert.equal(edited.genre, 'rpg');
+      assert.equal(edited.description, input.description);
+
+      await request(`${route}/versions`, { cookie: stranger.cookie, status: 403 });
+      const second = await request(`${route}/versions`, {
+        method: 'POST',
+        body: { label: 'v2', filename: 'next.zip', sizeBytes: 10 },
+        cookie: dev.cookie,
+        status: 201,
+      });
+      // `request` espalha o JSON num objeto; a lista volta com as posições como chaves.
+      const { cookie: _, ...rows } = await request(`${route}/versions`, { cookie: dev.cookie });
+      const history = Object.values(rows);
+      assert.deepEqual(
+        history.map(({ id, status }) => ({ id, status })),
+        [
+          { id: second.versionId, status: 'pending' },
+          { id: version.versionId, status: 'ready' },
+        ],
+      );
+
+      const imageRoute = (mediaId) => `${route}/images/${mediaId}`;
+      async function remove(path, cookie, status = 204) {
+        const response = await fetch(base + path, {
+          method: 'DELETE',
+          headers: { 'X-Origin-Secret': 't18-test-origin', ...(cookie && { Cookie: cookie }) },
+        });
+        assert.equal(response.status, status, await response.text());
+      }
+      await remove(imageRoute(rejected.mediaId), stranger.cookie, 403);
+      await remove(imageRoute(cover.mediaId), dev.cookie, 404);
+      await remove(imageRoute(rejected.mediaId), dev.cookie);
+      await remove(imageRoute(rejected.mediaId), dev.cookie, 404);
+      const fixed = await request(route, { cookie: dev.cookie });
+      assert.equal(fixed.status, 'published');
+      assert.equal(fixed.imageMedia.length, 1);
+      assert.equal(
+        await connection.db
+          .collection('media')
+          .countDocuments({ _id: new mongo.ObjectId(rejected.mediaId) }),
+        0,
+      );
+
+      await remove(route, stranger.cookie, 403);
+      await remove(route, dev.cookie);
+      uploadedKey = undefined;
+      await request(route, { cookie: dev.cookie, status: 404 });
+      assert.equal((await request('/games')).total, 0);
+      assert.equal(
+        (await request(download, { method: 'POST', cookie: player.cookie, status: 404 })).code,
+        'game_not_available',
+      );
+      const entry = await connection.db
+        .collection('library')
+        .findOne({ itemKey: `game:${game.id}` });
+      assert.equal(entry.unavailable, true);
       const library = await request('/library?kind=game', { cookie: player.cookie });
       assert.equal(library.items[0].title, input.title);
       assert.equal(library.items[0].unavailable, true);
       for (let attempt = 0; attempt < 2; attempt++) {
-        await request(gameEntry, { method: 'DELETE', cookie: player.cookie, status: 204 });
+        await remove(gameEntry, player.cookie);
       }
       assert.equal((await request('/library?kind=game', { cookie: player.cookie })).total, 0);
+      assert.equal(
+        await connection.db
+          .collection('media')
+          .countDocuments({ refId: new mongo.ObjectId(game.id) }),
+        0,
+      );
+      await assert.rejects(
+        s3.send(new HeadObjectCommand({ Bucket: bucket, Key: version.upload.fields.key })),
+      );
     } finally {
       try {
         if (connection) await connection.dropDatabase();

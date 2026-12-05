@@ -23,7 +23,7 @@ variable "enable_nat" {
 }
 
 variable "cors_origins" {
-  description = "Origens que podem enviar e baixar arquivos direto do S3."
+  description = "Origens que podem enviar e baixar arquivos direto do S3, além do endereço do CloudFront."
   type        = list(string)
   default     = ["http://localhost:5173"]
 }

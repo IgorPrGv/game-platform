@@ -31,6 +31,18 @@ globalThis.FormData = class extends NodeFormData {
   }
 };
 
+// O XMLHttpRequest do jsdom (envio com progresso) não conhece o FormData do Node e mandaria o
+// texto "[object FormData]". Aqui o corpo vira os bytes multipart, com o cabeçalho do limite.
+const xhrSend = XMLHttpRequest.prototype.send;
+XMLHttpRequest.prototype.send = function (body) {
+  if (!(body instanceof NodeFormData)) return xhrSend.call(this, body);
+  const encoded = new Response(body);
+  void encoded.arrayBuffer().then((bytes) => {
+    this.setRequestHeader('Content-Type', encoded.headers.get('Content-Type') ?? '');
+    xhrSend.call(this, new Uint8Array(bytes));
+  });
+};
+
 // Prévia local de arquivo escolhido (avatar): o jsdom não cria URLs de objeto.
 URL.createObjectURL ??= () => 'blob:previa-de-teste';
 URL.revokeObjectURL ??= () => {};

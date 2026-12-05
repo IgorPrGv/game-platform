@@ -76,20 +76,23 @@ describe('comentários', () => {
     renderRoutes(CASTANHA);
 
     expect(await heading('Comentários · 13')).toBeInTheDocument();
+    // Dez principais e, sob o primeiro, a resposta do estúdio.
+    await screen.findByRole('list', { name: 'Respostas a @nina' });
     const texts = await commentTexts();
-    expect(texts).toHaveLength(10);
+    expect(texts).toHaveLength(11);
     expect(texts[0]).toBe('Muito bom! A fase 3 é difícil, mas os controles respondem bem.');
+    expect(texts[1]).toBe('Obrigado! A fase 3 fica um pouco mais fácil na v1.3.');
 
     const first = commentWith(texts[0]!);
     expect(within(first).getByRole('link', { name: '@nina' })).toHaveAttribute(
       'href',
       '/perfil/nina',
     );
-    expect(within(first).getByText('12 curtidas · 1 resposta')).toBeInTheDocument();
+    expect(within(first).getByRole('link', { name: 'Curtir · 12' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Carregar mais comentários' }));
 
-    await waitFor(async () => expect(await commentTexts()).toHaveLength(12));
+    await waitFor(async () => expect(await commentTexts()).toHaveLength(13));
     expect(
       screen.queryByRole('button', { name: 'Carregar mais comentários' }),
     ).not.toBeInTheDocument();
@@ -201,6 +204,94 @@ describe('comentários', () => {
 
     expect(await screen.findByText('Comentário removido.')).toBeInTheDocument();
     expect((await commentTexts())[0]).toBe('Comentário removido.');
+  });
+});
+
+const FIRST = 'Muito bom! A fase 3 é difícil, mas os controles respondem bem.';
+const REPLY = 'Obrigado! A fase 3 fica um pouco mais fácil na v1.3.';
+
+describe('respostas e curtidas', () => {
+  it('curte e descurte um comentário, sem contar em dobro', async () => {
+    mockDb.signIn('pixelados');
+    renderRoutes(CASTANHA);
+    await comments();
+
+    const first = () => commentWith(FIRST);
+    fireEvent.click(within(first()).getByRole('button', { name: 'Curtir · 12' }));
+
+    await waitFor(() =>
+      expect(within(first()).getByRole('button', { name: 'Curtir · 13' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    const stored = mockDb.comments.find(({ text }) => text === FIRST)!;
+    expect(stored.likedBy).toEqual([mockDb.currentAccount()!.id]);
+
+    fireEvent.click(within(first()).getByRole('button', { name: 'Curtir · 13' }));
+
+    await waitFor(() =>
+      expect(within(first()).getByRole('button', { name: 'Curtir · 12' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      ),
+    );
+    expect(stored.likedBy).toEqual([]);
+  });
+
+  it('mostra as respostas sob o comentário e responde sem sair da página', async () => {
+    mockDb.signIn('pixelados');
+    renderRoutes(CASTANHA);
+
+    const replies = await screen.findByRole('list', { name: 'Respostas a @nina' });
+    const reply = within(replies).getByText(REPLY).closest('article')!;
+    expect(within(reply).getByText(/dev do jogo/)).toBeInTheDocument();
+    expect(within(reply).queryByRole('button', { name: 'Responder' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(commentWith(FIRST)).getByRole('button', { name: 'Responder' }));
+    const box = screen.getByRole('textbox', { name: 'Responder a @nina' });
+    expect(box).toHaveFocus();
+    fireEvent.change(box, { target: { value: 'Também achei a fase 3 difícil.' } });
+    fireEvent.click(within(box.closest('form')!).getByRole('button', { name: 'Responder' }));
+
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('list', { name: 'Respostas a @nina' })).getAllByRole('article'),
+      ).toHaveLength(2),
+    );
+    const texts = within(screen.getByRole('list', { name: 'Respostas a @nina' }))
+      .getAllByRole('article')
+      .map((article) => article.querySelector('p.whitespace-pre-line')?.textContent);
+    expect(texts).toEqual([REPLY, 'Também achei a fase 3 difícil.']);
+    expect(screen.queryByRole('textbox', { name: 'Responder a @nina' })).not.toBeInTheDocument();
+    expect(await heading('Comentários · 14')).toBeInTheDocument();
+  });
+
+  it('avisa quando a resposta não pode ser enviada e mantém o texto', async () => {
+    server.use(http.post('/api/v1/comments/:id/replies', () => HttpResponse.error()));
+    mockDb.signIn('pixelados');
+    renderRoutes(CASTANHA);
+    await comments();
+
+    fireEvent.click(within(commentWith(FIRST)).getByRole('button', { name: 'Responder' }));
+    const box = screen.getByRole('textbox', { name: 'Responder a @nina' });
+    fireEvent.change(box, { target: { value: 'Oi' } });
+    fireEvent.click(within(box.closest('form')!).getByRole('button', { name: 'Responder' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível responder. Tente de novo.',
+    );
+    expect(box).toHaveValue('Oi');
+  });
+
+  it('sem sessão, curtir e responder levam ao login', async () => {
+    renderRoutes(CASTANHA);
+    await comments();
+
+    const first = commentWith(FIRST);
+    const login = '/entrar?voltar=%2Fjogos%2F6740b0a1f0d898f00ceae101';
+    expect(within(first).getByRole('link', { name: 'Curtir · 12' })).toHaveAttribute('href', login);
+    expect(within(first).getByRole('link', { name: 'Responder' })).toHaveAttribute('href', login);
   });
 });
 

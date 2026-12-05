@@ -40,6 +40,12 @@ output "secret_parameter_names" {
   value = { for key, parameter in aws_ssm_parameter.secret : key => parameter.name }
 }
 
+output "origin_secret" {
+  description = "Cabeçalho que o CloudFront injeta nas requisições à API."
+  value       = random_password.secret["origin-secret"].result
+  sensitive   = true
+}
+
 output "ecr_repository_url" {
   value = aws_ecr_repository.api.repository_url
 }

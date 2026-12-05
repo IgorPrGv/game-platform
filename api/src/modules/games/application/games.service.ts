@@ -7,9 +7,11 @@ import {
   GameFiles,
 } from '../infrastructure/game-files.js';
 import {
+  gameObjectId,
   MongoGamesRepository,
   type Game,
   type GameInput,
+  type MediaInfo,
   type Version,
 } from '../infrastructure/mongo-games.repository.js';
 
@@ -99,6 +101,34 @@ export class GamesService {
     return this.details(game, owner);
   }
 
+  async update(id: string, ownerId: string, input: Partial<GameInput>) {
+    const game = await this.ownedGame(id, ownerId);
+    return this.details(await this.games.update(game, input), true);
+  }
+
+  async removeImage(id: string, mediaId: string, ownerId: string) {
+    const game = await this.ownedGame(id, ownerId);
+    const media = gameObjectId(mediaId);
+    if (!media) throw new DomainError('NotFound');
+    await this.files.remove(await this.games.detachImage(game, media));
+  }
+
+  async remove(id: string, ownerId: string) {
+    const game = await this.ownedGame(id, ownerId);
+    await this.files.remove(await this.games.remove(game));
+  }
+
+  async versions(id: string, ownerId: string) {
+    const game = await this.ownedGame(id, ownerId);
+    return [...game.versions]
+      .sort(
+        (left, right) =>
+          right.createdAt.getTime() - left.createdAt.getTime() ||
+          right.versionId.toHexString().localeCompare(left.versionId.toHexString()),
+      )
+      .map(versionView);
+  }
+
   async createVersion(
     id: string,
     ownerId: string,
@@ -170,6 +200,27 @@ export class GamesService {
     return game;
   }
 
+  /** Estado de cada imagem para o dono, como em `GET /media/{id}`; sem registro, conta como indisponível. */
+  private async mediaView(
+    media: MediaInfo | undefined,
+    id: mongo.ObjectId,
+    purpose: 'game-cover' | 'game-image',
+  ) {
+    const status = media?.status ?? 'rejected';
+    return {
+      id: id.toHexString(),
+      purpose,
+      status,
+      ...(status === 'ready' &&
+        media?.key &&
+        media.thumbKey && {
+          url: await this.files.imageUrl(media.key),
+          thumbUrl: await this.files.imageUrl(media.thumbKey),
+        }),
+      ...(status === 'rejected' && { reason: media?.reason ?? 'unavailable' }),
+    };
+  }
+
   private async details(game: Game, owner: boolean) {
     const [images, author, stats] = await Promise.all([
       this.games.gameMedia(game),
@@ -212,7 +263,18 @@ export class GamesService {
       ...stats,
       createdAt: game.createdAt.toISOString(),
       publishedAt: game.publishedAt?.toISOString(),
-      ...(owner && { status: game.status, rejectReason: game.rejectReason }),
+      ...(owner && {
+        status: game.status,
+        rejectReason: game.rejectReason,
+        ...(game.coverMediaId && {
+          coverMedia: await this.mediaView(cover, game.coverMediaId, 'game-cover'),
+        }),
+        imageMedia: await Promise.all(
+          game.imageMediaIds.map((mediaId, index) =>
+            this.mediaView(screenshots[index], mediaId, 'game-image'),
+          ),
+        ),
+      }),
     };
   }
 }

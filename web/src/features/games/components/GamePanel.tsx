@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import type { Game } from '@/shared/api/client';
 import { formatBytes, formatCount, formatDate } from '@/shared/lib/format';
+import { useDocumentTitle } from '@/shared/lib/use-document-title';
 import { cn } from '@/shared/lib/utils';
 import { useSession } from '@/shared/session/use-session';
 import { ErrorAlert } from '@/shared/ui/alert';
@@ -21,6 +22,7 @@ const separator = <hr className="w-full border-border" />;
 
 /** Painel do jogo (Figma T4): título, selos, dev, avaliação, reações, biblioteca e download. */
 export function GamePanel({ game }: { game: Game }) {
+  useDocumentTitle(game.title);
   const rating = positiveShare(game.likes, game.dislikes);
   const version = game.currentVersion;
   const facts = [

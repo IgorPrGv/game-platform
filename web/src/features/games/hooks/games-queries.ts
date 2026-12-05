@@ -31,3 +31,23 @@ export const gameQuery = (id: string) =>
     queryKey: ['games', 'detail', id],
     queryFn: () => unwrap(api.GET('/api/v1/games/{id}', { params: { path: { id } } })),
   });
+
+/** "Meus jogos" cabe numa página: o contrato aceita até 50 por pedido. */
+export const MY_GAMES_PAGE_SIZE = 50;
+
+export const myGamesQuery = (page: number) =>
+  queryOptions({
+    queryKey: ['games', 'mine', { page }],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/me/games', { params: { query: { page, pageSize: MY_GAMES_PAGE_SIZE } } }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+
+/** Histórico de versões do jogo, só para o dono; das mais novas às mais antigas. */
+export const gameVersionsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['games', 'versions', id],
+    queryFn: () => unwrap(api.GET('/api/v1/games/{id}/versions', { params: { path: { id } } })),
+  });
