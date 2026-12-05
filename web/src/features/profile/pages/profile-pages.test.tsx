@@ -102,11 +102,12 @@ describe('minha conta', () => {
 
   it('recusa outro tipo de arquivo antes de enviar', async () => {
     await openAccount();
+    const mediaBefore = mockDb.media.size;
 
     chooseAvatar(imageFile([0x47, 0x49, 0x46], 'image/gif', 'anim.gif'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Use uma imagem JPEG ou PNG.');
-    expect(mockDb.media.size).toBe(0);
+    expect(mockDb.media.size).toBe(mediaBefore);
   });
 
   it('habilita o papel de desenvolvedor', async () => {
