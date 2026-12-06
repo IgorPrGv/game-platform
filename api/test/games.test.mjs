@@ -67,7 +67,32 @@ test(
       }
       const dev = await register('game_dev', true);
       const player = await register('game_player', false);
-      const stranger = await register('other_dev', true);
+      const existing = await register('other_dev', false);
+      await request('/auth/dev', { method: 'POST', status: 401 });
+      await request('/me/games', { cookie: existing.cookie, status: 403 });
+      const stranger = await request('/auth/dev', { method: 'POST', cookie: existing.cookie });
+      assert.deepEqual(stranger.roles, ['player', 'dev']);
+      assert.ok(stranger.cookie);
+      assert.equal((await request('/me/games', { cookie: stranger.cookie })).total, 0);
+      const repeated = await request('/auth/dev', { method: 'POST', cookie: stranger.cookie });
+      assert.deepEqual(repeated.roles, ['player', 'dev']);
+      assert.deepEqual((await request('/auth/me', { cookie: repeated.cookie })).roles, [
+        'player',
+        'dev',
+      ]);
+
+      await request('/users/does_not_exist', { status: 404 });
+      await request('/me', {
+        method: 'PATCH',
+        cookie: player.cookie,
+        body: { displayName: 'Game Player', bio: 'Jogador local' },
+      });
+      const { cookie: _cookie, ...profile } = await request('/users/game_player');
+      assert.deepEqual(profile, {
+        username: 'game_player',
+        displayName: 'Game Player',
+        bio: 'Jogador local',
+      });
       const input = { title: 'Star [Quest]', genre: 'action', description: 'Test game' };
       await request('/games', { method: 'POST', body: input, cookie: player.cookie, status: 403 });
       const game = await request('/games', {
@@ -78,6 +103,7 @@ test(
       });
       const route = `/games/${game.id}`;
       assert.equal(game.status, 'pending');
+      assert.deepEqual((await request('/users/game_dev')).games, []);
       await request(route, { status: 404 });
       assert.equal((await request(route, { cookie: dev.cookie })).status, 'pending');
       assert.equal((await request('/me/games', { cookie: dev.cookie })).total, 1);
@@ -149,6 +175,13 @@ test(
       const catalog = await request('/games?q=%5BQuest&genre=action');
       assert.equal(catalog.total, 1);
       assert.equal(catalog.items[0].id, game.id);
+      const devProfile = await request('/users/game_dev');
+      assert.deepEqual(
+        devProfile.games.map(({ id }) => id),
+        [game.id],
+      );
+      assert.equal(devProfile.email, undefined);
+      assert.equal(devProfile.roles, undefined);
       const detail = await request(route);
       assert.equal(detail.status, undefined);
       assert.equal(detail.currentVersion.id, version.versionId);

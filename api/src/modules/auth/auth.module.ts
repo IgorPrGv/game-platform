@@ -56,6 +56,6 @@ function viewerIp(header: string | undefined) {
     { provide: UserRepository, useClass: MongoUserRepository },
     { provide: PasswordHasher, useClass: ArgonPasswordHasher },
   ],
-  exports: [SessionTokens, AuthService],
+  exports: [SessionTokens, AuthService, UserRepository],
 })
 export class AuthModule {}

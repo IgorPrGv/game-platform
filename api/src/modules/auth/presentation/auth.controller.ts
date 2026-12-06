@@ -10,7 +10,7 @@ import {
   SESSION_SECONDS,
   SessionTokens,
 } from '../../../shared/auth/session-tokens.js';
-import { ApiContract, contractStub } from '../../../shared/http/api-contract.js';
+import { ApiContract } from '../../../shared/http/api-contract.js';
 import * as s from '../../../shared/http/contract-schemas.js';
 import { AuthService } from '../application/auth.service.js';
 
@@ -103,15 +103,24 @@ export class AuthController {
   }
 
   @Post('auth/dev')
+  @HttpCode(200)
+  @RequireSession(true)
+  @Header('Cache-Control', 'no-store')
   @ApiContract({
     access: 'session',
     response: s.sessionUser.extend({
       roles: s.sessionUser.shape.roles.describe('Inclui o papel dev.'),
     }),
     cookie: 'set',
+    implemented: true,
   })
-  enableDeveloper() {
-    return contractStub();
+  async enableDeveloper(
+    @Req() request: SessionRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const user = await this.auth.enableDeveloper(request.user!.id);
+    await this.setSessionCookie(response, user);
+    return user;
   }
 
   private async setSessionCookie(

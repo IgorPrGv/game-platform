@@ -61,27 +61,32 @@ export class GamesService {
       pageSize,
       { publishedAt: -1, _id: -1 },
     );
-    const items = await Promise.all(
-      games.map(async (game) => {
-        const [images, author, stats] = await Promise.all([
-          this.games.gameMedia(game),
-          this.games.author(game),
-          this.games.stats(game._id),
-        ]);
-        const cover = game.coverMediaId ? images[0] : undefined;
-        return {
-          id: game._id.toHexString(),
-          title: game.title,
-          genre: game.genre,
-          coverUrl: await this.files.imageUrl(cover?.key),
-          thumbUrl: await this.files.imageUrl(cover?.thumbKey),
-          devUsername: author.username,
-          downloadCount: game.downloadCount,
-          likes: stats.likes,
-        };
-      }),
-    );
+    const items = await Promise.all(games.map((game) => this.card(game)));
     return { ...rest, items };
+  }
+
+  async publishedByDeveloper(ownerId: string) {
+    const games = await this.games.publishedByDeveloper(ownerId);
+    return Promise.all(games.map((game) => this.card(game)));
+  }
+
+  private async card(game: Game) {
+    const [images, author, stats] = await Promise.all([
+      this.games.gameMedia(game),
+      this.games.author(game),
+      this.games.stats(game._id),
+    ]);
+    const cover = game.coverMediaId ? images[0] : undefined;
+    return {
+      id: game._id.toHexString(),
+      title: game.title,
+      genre: game.genre,
+      coverUrl: await this.files.imageUrl(cover?.key),
+      thumbUrl: await this.files.imageUrl(cover?.thumbKey),
+      devUsername: author.username,
+      downloadCount: game.downloadCount,
+      likes: stats.likes,
+    };
   }
 
   async mine(ownerId: string, { page, pageSize }: Page) {

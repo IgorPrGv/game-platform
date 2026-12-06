@@ -58,6 +58,12 @@ export class AuthService {
     return this.sessionUser(user);
   }
 
+  async enableDeveloper(id: string) {
+    const user = await this.users.enableDeveloper(id);
+    if (!user) throw new DomainError('Unauthorized');
+    return this.sessionUser(user);
+  }
+
   private async sessionUser(user: User) {
     const avatarUrl = await this.media.avatarUrl(user.id, user.avatarMediaId);
     return {
