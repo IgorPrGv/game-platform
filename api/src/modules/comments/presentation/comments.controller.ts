@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ApiContract, contractStub } from '../../../shared/http/api-contract.js';
+import { ApiContract } from '../../../shared/http/api-contract.js';
 import * as s from '../../../shared/http/contract-schemas.js';
 
 import type { SessionRequest } from '../../../shared/auth/roles.guard.js';
@@ -66,19 +66,28 @@ export class CommentsController {
   }
 
   @Get('comments/:id/replies')
-  @ApiContract({ access: 'public', response: s.page(s.comment), errors: [400, 404] })
+  @OptionalSession(true)
+  @ApiContract({
+    access: 'public',
+    response: s.page(s.comment),
+    errors: [400, 404],
+    implemented: true,
+  })
   listReplies(
-    @Param({ schema: idParams }) _param: z.infer<typeof idParams>,
-    @Query({ schema: s.pagination }) _query: z.infer<typeof s.pagination>,
+    @Param({ schema: idParams }) { id }: z.infer<typeof idParams>,
+    @Query({ schema: s.pagination }) query: z.infer<typeof s.pagination>,
+    @Req() request: SessionRequest,
   ) {
-    return contractStub();
+    return this.comments.replies(id, query, request.user?.id);
   }
 
   @Post('comments/:id/replies')
+  @RequireSession(true)
   @ApiContract({
     access: 'session',
     status: 201,
     response: s.comment,
+    implemented: true,
     errors: {
       400: 'Dados inválidos (validation_failed).',
       404: 'Recurso não encontrado (not_found).',
@@ -86,10 +95,11 @@ export class CommentsController {
     },
   })
   createReply(
-    @Param({ schema: idParams }) _param: z.infer<typeof idParams>,
-    @Body({ schema: commentTextBody }) _body: z.infer<typeof commentTextBody>,
+    @Param({ schema: idParams }) { id }: z.infer<typeof idParams>,
+    @Body({ schema: commentTextBody }) { text }: z.infer<typeof commentTextBody>,
+    @Req() request: SessionRequest,
   ) {
-    return contractStub();
+    return this.comments.reply(id, request.user!.id, text);
   }
 
   @Patch('comments/:id')
@@ -115,14 +125,22 @@ export class CommentsController {
   }
 
   @Put('comments/:id/like')
-  @ApiContract({ access: 'session', response: s.comment, errors: [404] })
-  putCommentLike(@Param({ schema: idParams }) _param: z.infer<typeof idParams>) {
-    return contractStub();
+  @RequireSession(true)
+  @ApiContract({ access: 'session', response: s.comment, errors: [404], implemented: true })
+  putCommentLike(
+    @Param({ schema: idParams }) { id }: z.infer<typeof idParams>,
+    @Req() request: SessionRequest,
+  ) {
+    return this.comments.like(id, request.user!.id, true);
   }
 
   @Delete('comments/:id/like')
-  @ApiContract({ access: 'session', response: s.comment, errors: [404] })
-  deleteCommentLike(@Param({ schema: idParams }) _param: z.infer<typeof idParams>) {
-    return contractStub();
+  @RequireSession(true)
+  @ApiContract({ access: 'session', response: s.comment, errors: [404], implemented: true })
+  deleteCommentLike(
+    @Param({ schema: idParams }) { id }: z.infer<typeof idParams>,
+    @Req() request: SessionRequest,
+  ) {
+    return this.comments.like(id, request.user!.id, false);
   }
 }

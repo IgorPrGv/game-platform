@@ -11,6 +11,7 @@ export interface CommentRecord {
   text: string;
   imageMediaIds: mongo.ObjectId[];
   deleted: boolean;
+  replyRevision?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,6 +19,7 @@ export interface CommentRecord {
 @Injectable()
 export class MongoCommentsRepository {
   private indexes?: Promise<unknown>;
+  private likeIndexes?: Promise<unknown>;
 
   constructor(private readonly mongoConnection: MongoConnection) {}
 
@@ -41,6 +43,53 @@ export class MongoCommentsRepository {
     return collection;
   }
 
+  private async likes() {
+    const collection = (await this.db()).collection('comment_likes');
+    this.likeIndexes ??= collection
+      .createIndexes([
+        { key: { userId: 1, commentId: 1 }, unique: true },
+        { key: { commentId: 1 } },
+      ])
+      .catch((error: unknown) => {
+        this.likeIndexes = undefined;
+        throw error;
+      });
+    await this.likeIndexes;
+    return collection;
+  }
+
+  async listReplies(parentId: mongo.ObjectId, page: number, pageSize: number) {
+    const collection = await this.collection();
+    const filter = { parentId };
+    const total = await collection.countDocuments(filter);
+    const offset = (page - 1) * pageSize;
+    const comments =
+      offset < total
+        ? await collection
+            .find(filter)
+            .sort({ createdAt: 1, _id: 1 })
+            .skip(offset)
+            .limit(pageSize)
+            .toArray()
+        : [];
+    return { comments, total, page, pageSize };
+  }
+
+  async setLike(comment: CommentRecord, userId: string, liked: boolean) {
+    const likes = await this.likes();
+    const key = { commentId: comment._id, userId: new mongo.ObjectId(userId) };
+    if (liked) {
+      await likes.updateOne(key, { $setOnInsert: { createdAt: new Date() } }, { upsert: true });
+    } else {
+      await likes.deleteOne(key);
+    }
+    const current = await (
+      await this.collection()
+    ).findOne({ _id: comment._id, deleted: { $ne: true } });
+    if (!current && liked) await likes.deleteOne(key);
+    return current;
+  }
+
   async list(itemKey: string, page: number, pageSize: number) {
     const collection = await this.collection();
     const filter = { itemKey, parentId: null };
@@ -58,11 +107,18 @@ export class MongoCommentsRepository {
     return { comments, total, page, pageSize };
   }
 
-  async create(itemKey: string, userId: string, text: string, imageMediaIds: string[]) {
+  async create(
+    itemKey: string,
+    userId: string,
+    text: string,
+    imageMediaIds: string[],
+    parentId?: mongo.ObjectId,
+  ) {
     const now = new Date();
     const comment: CommentRecord = {
       _id: new mongo.ObjectId(),
       itemKey,
+      ...(parentId && { parentId }),
       authorId: new mongo.ObjectId(userId),
       text,
       imageMediaIds: imageMediaIds.map((id) => new mongo.ObjectId(id)),
@@ -70,7 +126,19 @@ export class MongoCommentsRepository {
       createdAt: now,
       updatedAt: now,
     };
-    await (await this.collection()).insertOne(comment);
+    const collection = await this.collection();
+    await collection.insertOne(comment);
+    if (parentId) {
+      // Coordinate with a hard delete that may have checked for replies before this insert.
+      const parent = await collection.updateOne(
+        { _id: parentId, parentId: null },
+        { $inc: { replyRevision: 1 } },
+      );
+      if (!parent.matchedCount) {
+        await collection.deleteOne({ _id: comment._id });
+        return null;
+      }
+    }
     return comment;
   }
 
@@ -90,13 +158,24 @@ export class MongoCommentsRepository {
   async remove(comment: CommentRecord) {
     const collection = await this.collection();
     const filter = { _id: comment._id, authorId: comment.authorId };
-    if (await collection.findOne({ parentId: comment._id }, { projection: { _id: 1 } })) {
-      await collection.updateOne(
-        { ...filter, deleted: { $ne: true } },
-        { $set: { deleted: true, text: '', imageMediaIds: [], updatedAt: new Date() } },
-      );
-    } else {
-      await collection.deleteOne(filter);
+    for (;;) {
+      const current = await collection.findOne(filter);
+      if (!current) break;
+      if (await collection.findOne({ parentId: comment._id }, { projection: { _id: 1 } })) {
+        await collection.updateOne(
+          { ...filter, deleted: { $ne: true } },
+          { $set: { deleted: true, text: '', imageMediaIds: [], updatedAt: new Date() } },
+        );
+        break;
+      }
+      const result = await collection.deleteOne({
+        ...filter,
+        replyRevision: current.replyRevision ?? { $exists: false },
+      });
+      if (result.deletedCount) {
+        await collection.deleteMany({ parentId: comment._id });
+        break;
+      }
     }
     await (await this.db()).collection('comment_likes').deleteMany({ commentId: comment._id });
   }
@@ -120,7 +199,7 @@ export class MongoCommentsRepository {
 
   async stats(id: mongo.ObjectId, viewer?: string) {
     const db = await this.db();
-    const likes = db.collection('comment_likes');
+    const likes = await this.likes();
     const [likeCount, replyCount, myLike] = await Promise.all([
       likes.countDocuments({ commentId: id }),
       db.collection('comments').countDocuments({ parentId: id, deleted: { $ne: true } }),

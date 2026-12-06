@@ -39,7 +39,43 @@ export class CommentsService {
         }
       }),
     );
-    return this.view(await this.comments.create(key, authorId, text, images), authorId);
+    const comment = await this.comments.create(key, authorId, text, images);
+    if (!comment) throw new DomainError('NotFound');
+    return this.view(comment, authorId);
+  }
+
+  async replies(
+    id: string,
+    { page, pageSize }: { page: number; pageSize: number },
+    viewer?: string,
+  ) {
+    const parent = await this.comments.find(id);
+    if (!parent || parent.parentId) throw new DomainError('NotFound');
+    await this.items.requireVisible(parent.itemKey, viewer);
+    const { comments, ...pagination } = await this.comments.listReplies(parent._id, page, pageSize);
+    return {
+      ...pagination,
+      items: await Promise.all(comments.map((comment) => this.view(comment, viewer))),
+    };
+  }
+
+  async reply(id: string, authorId: string, text: string) {
+    const parent = await this.comments.find(id);
+    if (!parent || parent.deleted) throw new DomainError('NotFound');
+    await this.items.requireVisible(parent.itemKey, authorId);
+    if (parent.parentId) throw new DomainError('Conflict', 'reply_depth_exceeded');
+    const reply = await this.comments.create(parent.itemKey, authorId, text, [], parent._id);
+    if (!reply) throw new DomainError('NotFound');
+    return this.view(reply, authorId);
+  }
+
+  async like(id: string, userId: string, liked: boolean) {
+    const comment = await this.comments.find(id);
+    if (!comment || comment.deleted) throw new DomainError('NotFound');
+    await this.items.requireVisible(comment.itemKey, userId);
+    const current = await this.comments.setLike(comment, userId, liked);
+    if (!current) throw new DomainError('NotFound');
+    return this.view(current, userId);
   }
 
   async update(id: string, authorId: string, text: string) {
