@@ -65,3 +65,22 @@ npm --prefix web run dev:mock
 As contas e as ofertas simuladas estão em `web/src/mocks/data.ts`. A sessão simulada fica no armazenamento do navegador. Com a API local rodando na porta 3000, `npm --prefix web run dev` usa a API de verdade.
 
 Os tipos do cliente vêm de `api/openapi.json`. Depois de mudar o contrato, rode `npm --prefix web run api:types`; o CI confere se estão em dia.
+
+## Dados de demonstração local
+
+Com Node 24, o Compose e a API em execução, rode a partir da raiz:
+
+```bash
+npm --prefix functions ci
+npm --prefix functions run build:media
+node --env-file=.env scripts/seed-demo.mjs
+```
+
+O seed publica **Estação Aurora** com uma capa, um ZIP de demonstração e uma entrada na biblioteca da conta jogadora. Uma segunda execução com as mesmas credenciais reaproveita as contas e o jogo.
+
+| Conta                | Papel         |
+| -------------------- | ------------- |
+| `demo_aurora_dev`    | Desenvolvedor |
+| `demo_aurora_player` | Jogador       |
+
+A senha padrão das duas contas é `aurora-local-demo-2026`. Para uma instalação nova, `DEMO_PASSWORD` permite escolher outra senha. O script usa `http://127.0.0.1:3000` e aceita outro endereço de loopback em `DEMO_API_URL`. Mantenha o consumidor SQS da API ativo durante a execução.
