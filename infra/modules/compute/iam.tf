@@ -18,6 +18,11 @@ locals {
         ]
       },
       {
+        # O link de download aponta para a versão enviada do build (versionId).
+        Action   = ["s3:GetObjectVersion"]
+        Resource = ["${var.app_data_bucket.arn}/games/*"]
+      },
+      {
         Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes"]
         Resource = [var.moderation_queue.arn]
       },
