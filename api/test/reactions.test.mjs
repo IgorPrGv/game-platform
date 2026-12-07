@@ -121,13 +121,42 @@ test(
         0,
       );
 
-      await db
-        .collection('comments')
-        .insertOne({ parentId: new mongo.ObjectId(first.id), itemKey: gameKey, text: 'Reply' });
+      const replies = `${firstRoute}/replies`;
+      const reply = (path, text, cookie, status = 201) =>
+        request(path, { method: 'POST', body: { text }, cookie, status });
+      await reply(replies, 'Anonymous', undefined, 401);
+      const { result: firstReply } = await reply(replies, 'First reply', bob.cookie);
+      const { result: secondReply } = await reply(replies, 'Second reply', alice.cookie);
+      assert.equal(firstReply.parentId, first.id);
+      assert.equal((await request(`${replies}?pageSize=1`)).result.items[0].id, firstReply.id);
+      assert.equal(
+        (await request(`${replies}?pageSize=1&page=2`)).result.items[0].id,
+        secondReply.id,
+      );
+      const nested = await reply(`/comments/${firstReply.id}/replies`, 'Nested', alice.cookie, 409);
+      assert.equal(nested.result.code, 'reply_depth_exceeded');
+
+      const like = `/comments/${firstReply.id}/like`;
+      await request(like, { method: 'PUT', status: 401 });
+      await Promise.all([
+        request(like, { method: 'PUT', cookie: alice.cookie }),
+        request(like, { method: 'PUT', cookie: alice.cookie }),
+      ]);
+      const current = (await request(replies, { cookie: alice.cookie })).result.items[0];
+      assert.deepEqual([current.likeCount, current.likedByMe], [1, true]);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const removedLike = (await request(like, { method: 'DELETE', cookie: alice.cookie }))
+          .result;
+        assert.deepEqual([removedLike.likeCount, removedLike.likedByMe], [0, false]);
+      }
+
       await request(firstRoute, { method: 'DELETE', cookie: alice.cookie, status: 204 });
       const { result: page } = await request(comments);
       const removed = page.items.find((comment) => comment.id === first.id);
-      assert.deepEqual([removed.deleted, removed.text, removed.replyCount], [true, null, 1]);
+      assert.deepEqual([removed.deleted, removed.text, removed.replyCount], [true, null, 2]);
+      assert.equal((await request(replies)).result.total, 2);
+      await reply(replies, 'Reply to deleted comment', bob.cookie, 404);
+      await request(`${firstRoute}/like`, { method: 'PUT', cookie: bob.cookie, status: 404 });
       await db.collection('games').updateOne({ _id: id }, { $set: { status: 'pending' } });
       await request(`${item}/summary`, { cookie: alice.cookie, status: 404 });
 
