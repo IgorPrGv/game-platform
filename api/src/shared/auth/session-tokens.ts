@@ -1,9 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { CookieOptions } from 'express';
 import { z } from 'zod';
 
 export const SESSION_SECONDS = 3600;
 export const SESSION_COOKIE = 'session';
+
+export const sessionCookieOptions: CookieOptions = {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'strict',
+  path: '/api',
+};
 
 const role = z.enum(['player', 'dev']);
 export const sessionClaims = z.object({

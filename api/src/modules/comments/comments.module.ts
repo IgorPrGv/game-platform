@@ -10,5 +10,6 @@ import { CommentsController } from './presentation/comments.controller.js';
   imports: [MongoModule, MediaModule, ReactionsModule],
   controllers: [CommentsController],
   providers: [CommentsService, MongoCommentsRepository],
+  exports: [MongoCommentsRepository],
 })
 export class CommentsModule {}

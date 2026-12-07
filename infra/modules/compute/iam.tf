@@ -7,12 +7,12 @@ locals {
     api = [
       {
         # Sem ListBucket, um HeadObject de chave ausente devolve 403 em vez de 404.
-        Action   = ["s3:ListBucket"]
+        Action   = ["s3:ListBucket", "s3:ListBucketVersions"]
         Resource = [var.app_data_bucket.arn]
       },
       {
         # Os POSTs e as URLs assinadas usam a identidade da instância.
-        Action = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+        Action = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
         Resource = [
           for prefix in ["quarantine", "media", "games"] : "${var.app_data_bucket.arn}/${prefix}/*"
         ]

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { DeleteObjectCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { mongo } from 'mongoose';
 
 test(
@@ -291,6 +296,7 @@ test(
           headers: { 'X-Origin-Secret': 't18-test-origin', ...(cookie && { Cookie: cookie }) },
         });
         assert.equal(response.status, status, await response.text());
+        return response;
       }
       await remove(imageRoute(rejected.mediaId), stranger.cookie, 403);
       await remove(imageRoute(cover.mediaId), dev.cookie, 404);
@@ -335,6 +341,69 @@ test(
       await assert.rejects(
         s3.send(new HeadObjectCommand({ Bucket: bucket, Key: version.upload.fields.key })),
       );
+
+      const { GameFiles } = await import('../dist/modules/games/infrastructure/game-files.js');
+      const disposable = await request('/games', {
+        method: 'POST',
+        body: { ...input, title: 'Account deletion fixture' },
+        cookie: dev.cookie,
+        status: 201,
+      });
+      const disposableVersion = await request(`/games/${disposable.id}/versions`, {
+        method: 'POST',
+        body: versionBody,
+        cookie: dev.cookie,
+        status: 201,
+      });
+      uploadedKey = disposableVersion.upload.fields.key;
+      await s3.send(new PutObjectCommand({ Bucket: bucket, Key: uploadedKey, Body: build }));
+      const devId = new mongo.ObjectId(dev.id);
+      const playerId = new mongo.ObjectId(player.id);
+      const parentId = new mongo.ObjectId();
+      const itemKey = 'offer:200';
+      const { db } = connection;
+      await db.collection('comments').insertMany([
+        { _id: parentId, itemKey, authorId: devId, text: 'Private text', deleted: false },
+        { parentId, itemKey, authorId: playerId, text: 'Other player reply', deleted: false },
+      ]);
+      await db.collection('reactions').insertOne({ userId: devId, itemKey, value: 'like' });
+      await db.collection('comment_likes').insertOne({ userId: devId, commentId: parentId });
+
+      const files = app.get(GameFiles);
+      const purge = files.purge.bind(files);
+      files.purge = async () => {
+        throw new Error('Temporary storage failure');
+      };
+      await remove('/me', undefined, 401);
+      await remove('/me', dev.cookie, 500);
+      await request('/auth/me', { cookie: dev.cookie, status: 401 });
+      await request('/users/game_dev', { status: 404 });
+      assert.equal(await db.collection('games').countDocuments({ devId }), 1);
+      files.purge = purge;
+
+      const deletion = await remove('/me', dev.cookie);
+      assert.match(
+        deletion.headers.get('set-cookie'),
+        /^session=; Path=\/api; Expires=Thu, 01 Jan 1970/,
+      );
+      await remove('/me', dev.cookie);
+      await request('/auth/me', { cookie: dev.cookie, status: 401 });
+      await request('/library', { cookie: dev.cookie, status: 401 });
+      assert.equal(await db.collection('users').countDocuments({ _id: devId }), 0);
+      assert.equal(await db.collection('games').countDocuments({ devId }), 0);
+      assert.equal(await db.collection('reactions').countDocuments({ userId: devId }), 0);
+      assert.equal(await db.collection('comment_likes').countDocuments({ userId: devId }), 0);
+      const tombstone = await db.collection('comments').findOne({ _id: parentId });
+      assert.deepEqual(
+        [tombstone.authorId, tombstone.deleted, tombstone.text],
+        [undefined, true, ''],
+      );
+      assert.equal(
+        (await db.collection('comments').findOne({ parentId, authorId: playerId })).text,
+        'Other player reply',
+      );
+      await assert.rejects(s3.send(new HeadObjectCommand({ Bucket: bucket, Key: uploadedKey })));
+      uploadedKey = undefined;
     } finally {
       try {
         if (connection) await connection.dropDatabase();

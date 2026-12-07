@@ -281,110 +281,6 @@ export interface paths {
         patch: operations["updateProfile"];
         trace?: never;
     };
-    "/api/v1/offers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Pública. */
-        get: operations["listOffers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/offers/{steamAppID}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Pública. */
-        get: operations["getOffer"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/library": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Requer sessão. */
-        get: operations["listLibrary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/library/items/{itemKey}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** @description Requer sessão. */
-        put: operations["putLibraryItem"];
-        post?: never;
-        /** @description Requer sessão. */
-        delete: operations["deleteLibraryItem"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/items/{itemKey}/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Pública. */
-        get: operations["getItemSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/items/{itemKey}/reaction": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** @description Requer sessão. */
-        put: operations["putReaction"];
-        post?: never;
-        /** @description Requer sessão. */
-        delete: operations["deleteReaction"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/items/{itemKey}/comments": {
         parameters: {
             query?: never;
@@ -452,6 +348,110 @@ export interface paths {
         post?: never;
         /** @description Requer sessão. */
         delete: operations["deleteCommentLike"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{itemKey}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pública. */
+        get: operations["getItemSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{itemKey}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Requer sessão. */
+        put: operations["putReaction"];
+        post?: never;
+        /** @description Requer sessão. */
+        delete: operations["deleteReaction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pública. */
+        get: operations["listOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/{steamAppID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pública. */
+        get: operations["getOffer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requer sessão. */
+        get: operations["listLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{itemKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Requer sessão. */
+        put: operations["putLibraryItem"];
+        post?: never;
+        /** @description Requer sessão. */
+        delete: operations["deleteLibraryItem"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2570,17 +2570,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Rota disponível como esboço (not_implemented). */
-            501: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
         };
     };
     updateProfile: {
@@ -2657,705 +2646,6 @@ export interface operations {
             };
             /** @description Conflito com o estado atual (invalid_state). */
             409: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Limite de requisições excedido (rate_limited). */
-            429: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Erro interno (internal_error). */
-            500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    listOffers: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                sort?: "rating" | "discount";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Resposta prevista pelo contrato. */
-            200: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OffersPage"];
-                };
-            };
-            /** @description Dados inválidos (validation_failed). */
-            400: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Acesso negado (forbidden). */
-            403: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Limite de requisições excedido (rate_limited). */
-            429: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Erro interno (internal_error). */
-            500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Ofertas indisponíveis (offers_unavailable). */
-            503: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    getOffer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                steamAppID: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Resposta prevista pelo contrato. */
-            200: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Offer"];
-                };
-            };
-            /** @description Dados inválidos (validation_failed). */
-            400: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Acesso negado (forbidden). */
-            403: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Recurso não encontrado (not_found). */
-            404: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Limite de requisições excedido (rate_limited). */
-            429: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Erro interno (internal_error). */
-            500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    listLibrary: {
-        parameters: {
-            query?: {
-                page?: number;
-                pageSize?: number;
-                status?: "wishlist" | "owned" | "playing" | "done";
-                kind?: "offer" | "game";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Resposta prevista pelo contrato. */
-            200: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: {
-                            itemKey: string;
-                            /** @enum {string} */
-                            kind: "offer" | "game";
-                            refId: string;
-                            title: string;
-                            thumbUrl?: string;
-                            /** @enum {string} */
-                            status: "wishlist" | "owned" | "playing" | "done";
-                            unavailable: boolean;
-                            /** Format: date-time */
-                            addedAt: string;
-                        }[];
-                        page: number;
-                        pageSize: number;
-                        total: number;
-                    };
-                };
-            };
-            /** @description Dados inválidos (validation_failed). */
-            400: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Sessão ausente ou expirada (unauthenticated). */
-            401: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Acesso negado (forbidden). */
-            403: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Limite de requisições excedido (rate_limited). */
-            429: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Erro interno (internal_error). */
-            500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    putLibraryItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                itemKey: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @enum {string} */
-                    status: "wishlist" | "owned" | "playing" | "done";
-                };
-            };
-        };
-        responses: {
-            /** @description Resposta prevista pelo contrato. */
-            200: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LibraryItem"];
-                };
-            };
-            /** @description Dados inválidos (validation_failed). */
-            400: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Sessão ausente ou expirada (unauthenticated). */
-            401: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Acesso negado (forbidden). */
-            403: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Recurso não encontrado (not_found). */
-            404: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Limite de requisições excedido (rate_limited). */
-            429: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Erro interno (internal_error). */
-            500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    deleteLibraryItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                itemKey: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Sem conteúdo. */
-            204: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Dados inválidos (validation_failed). */
-            400: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Sessão ausente ou expirada (unauthenticated). */
-            401: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Acesso negado (forbidden). */
-            403: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Limite de requisições excedido (rate_limited). */
-            429: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Erro interno (internal_error). */
-            500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    getItemSummary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                itemKey: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Resposta prevista pelo contrato. */
-            200: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ItemSummary"];
-                };
-            };
-            /** @description Dados inválidos (validation_failed). */
-            400: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Acesso negado (forbidden). */
-            403: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Recurso não encontrado (not_found). */
-            404: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Limite de requisições excedido (rate_limited). */
-            429: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Erro interno (internal_error). */
-            500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    putReaction: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                itemKey: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @enum {string} */
-                    value: "like" | "dislike";
-                };
-            };
-        };
-        responses: {
-            /** @description Resposta prevista pelo contrato. */
-            200: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ItemSummary"];
-                };
-            };
-            /** @description Dados inválidos (validation_failed). */
-            400: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Sessão ausente ou expirada (unauthenticated). */
-            401: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Acesso negado (forbidden). */
-            403: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Recurso não encontrado (not_found). */
-            404: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Limite de requisições excedido (rate_limited). */
-            429: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Erro interno (internal_error). */
-            500: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    deleteReaction: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                itemKey: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Resposta prevista pelo contrato. */
-            200: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ItemSummary"];
-                };
-            };
-            /** @description Dados inválidos (validation_failed). */
-            400: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Sessão ausente ou expirada (unauthenticated). */
-            401: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Acesso negado (forbidden). */
-            403: {
-                headers: {
-                    /** @description Identificador da requisição. */
-                    "X-Request-Id"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Recurso não encontrado (not_found). */
-            404: {
                 headers: {
                     /** @description Identificador da requisição. */
                     "X-Request-Id"?: string;
@@ -4103,6 +3393,705 @@ export interface operations {
             };
             /** @description Recurso não encontrado (not_found). */
             404: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Limite de requisições excedido (rate_limited). */
+            429: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro interno (internal_error). */
+            500: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getItemSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resposta prevista pelo contrato. */
+            200: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSummary"];
+                };
+            };
+            /** @description Dados inválidos (validation_failed). */
+            400: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acesso negado (forbidden). */
+            403: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Recurso não encontrado (not_found). */
+            404: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Limite de requisições excedido (rate_limited). */
+            429: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro interno (internal_error). */
+            500: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    putReaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    value: "like" | "dislike";
+                };
+            };
+        };
+        responses: {
+            /** @description Resposta prevista pelo contrato. */
+            200: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSummary"];
+                };
+            };
+            /** @description Dados inválidos (validation_failed). */
+            400: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sessão ausente ou expirada (unauthenticated). */
+            401: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acesso negado (forbidden). */
+            403: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Recurso não encontrado (not_found). */
+            404: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Limite de requisições excedido (rate_limited). */
+            429: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro interno (internal_error). */
+            500: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteReaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resposta prevista pelo contrato. */
+            200: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSummary"];
+                };
+            };
+            /** @description Dados inválidos (validation_failed). */
+            400: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sessão ausente ou expirada (unauthenticated). */
+            401: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acesso negado (forbidden). */
+            403: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Recurso não encontrado (not_found). */
+            404: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Limite de requisições excedido (rate_limited). */
+            429: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro interno (internal_error). */
+            500: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listOffers: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                sort?: "rating" | "discount";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resposta prevista pelo contrato. */
+            200: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffersPage"];
+                };
+            };
+            /** @description Dados inválidos (validation_failed). */
+            400: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acesso negado (forbidden). */
+            403: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Limite de requisições excedido (rate_limited). */
+            429: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro interno (internal_error). */
+            500: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ofertas indisponíveis (offers_unavailable). */
+            503: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                steamAppID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resposta prevista pelo contrato. */
+            200: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"];
+                };
+            };
+            /** @description Dados inválidos (validation_failed). */
+            400: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acesso negado (forbidden). */
+            403: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Recurso não encontrado (not_found). */
+            404: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Limite de requisições excedido (rate_limited). */
+            429: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro interno (internal_error). */
+            500: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listLibrary: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                status?: "wishlist" | "owned" | "playing" | "done";
+                kind?: "offer" | "game";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resposta prevista pelo contrato. */
+            200: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            itemKey: string;
+                            /** @enum {string} */
+                            kind: "offer" | "game";
+                            refId: string;
+                            title: string;
+                            thumbUrl?: string;
+                            /** @enum {string} */
+                            status: "wishlist" | "owned" | "playing" | "done";
+                            unavailable: boolean;
+                            /** Format: date-time */
+                            addedAt: string;
+                        }[];
+                        page: number;
+                        pageSize: number;
+                        total: number;
+                    };
+                };
+            };
+            /** @description Dados inválidos (validation_failed). */
+            400: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sessão ausente ou expirada (unauthenticated). */
+            401: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acesso negado (forbidden). */
+            403: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Limite de requisições excedido (rate_limited). */
+            429: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro interno (internal_error). */
+            500: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    putLibraryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "wishlist" | "owned" | "playing" | "done";
+                };
+            };
+        };
+        responses: {
+            /** @description Resposta prevista pelo contrato. */
+            200: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItem"];
+                };
+            };
+            /** @description Dados inválidos (validation_failed). */
+            400: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sessão ausente ou expirada (unauthenticated). */
+            401: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acesso negado (forbidden). */
+            403: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Recurso não encontrado (not_found). */
+            404: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Limite de requisições excedido (rate_limited). */
+            429: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro interno (internal_error). */
+            500: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteLibraryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sem conteúdo. */
+            204: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dados inválidos (validation_failed). */
+            400: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Sessão ausente ou expirada (unauthenticated). */
+            401: {
+                headers: {
+                    /** @description Identificador da requisição. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Acesso negado (forbidden). */
+            403: {
                 headers: {
                     /** @description Identificador da requisição. */
                     "X-Request-Id"?: string;
