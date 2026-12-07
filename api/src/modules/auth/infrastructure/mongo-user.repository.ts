@@ -12,6 +12,7 @@ import {
 
 interface UserRecord extends NewUser {
   bio: string;
+  deleting?: boolean;
   avatarMediaId?: mongo.ObjectId;
 }
 
@@ -23,6 +24,7 @@ const userSchema = new Schema<UserRecord>(
     displayName: { type: String, required: true },
     roles: { type: [String], enum: ['player', 'dev'], required: true },
     bio: { type: String, default: '' },
+    deleting: Boolean,
     avatarMediaId: Schema.Types.ObjectId,
   },
   { collection: 'users', timestamps: true, autoIndex: false, autoCreate: false },
@@ -62,14 +64,20 @@ export class MongoUserRepository implements UserRepository {
   async findByLogin(login: string) {
     const model = await this.model();
     const filter = login.includes('@') ? { email: login } : { username: login };
-    const record = await model.findOne(filter).lean().exec();
+    const record = await model
+      .findOne({ ...filter, deleting: { $ne: true } })
+      .lean()
+      .exec();
     return record ? toUser(record) : null;
   }
 
   async findById(id: string) {
     if (!/^[a-f\d]{24}$/i.test(id)) return null;
     const model = await this.model();
-    const record = await model.findById(id).lean().exec();
+    const record = await model
+      .findOne({ _id: id, deleting: { $ne: true } })
+      .lean()
+      .exec();
     return record ? toUser(record) : null;
   }
 
@@ -77,8 +85,8 @@ export class MongoUserRepository implements UserRepository {
     const model = await this.model();
     const { avatarMediaId, ...profile } = changes;
     const record = await model
-      .findByIdAndUpdate(
-        id,
+      .findOneAndUpdate(
+        { _id: id, deleting: { $ne: true } },
         {
           $set: { ...profile, ...(avatarMediaId && { avatarMediaId }) },
           ...(avatarMediaId === null && { $unset: { avatarMediaId: 1 } }),
@@ -94,7 +102,11 @@ export class MongoUserRepository implements UserRepository {
     const record = await (
       await this.model()
     )
-      .findByIdAndUpdate(id, { $addToSet: { roles: 'dev' } }, { returnDocument: 'after' })
+      .findOneAndUpdate(
+        { _id: id, deleting: { $ne: true } },
+        { $addToSet: { roles: 'dev' } },
+        { returnDocument: 'after' },
+      )
       .lean()
       .exec();
     return record ? toUser(record) : null;
@@ -104,7 +116,10 @@ export class MongoUserRepository implements UserRepository {
     const record = await (
       await this.model()
     )
-      .findOne({ username }, { username: 1, displayName: 1, bio: 1, avatarMediaId: 1, roles: 1 })
+      .findOne(
+        { username, deleting: { $ne: true } },
+        { username: 1, displayName: 1, bio: 1, avatarMediaId: 1, roles: 1 },
+      )
       .lean()
       .exec();
     if (!record) return null;
@@ -116,6 +131,15 @@ export class MongoUserRepository implements UserRepository {
       roles: record.roles,
       avatarMediaId: record.avatarMediaId?.toHexString(),
     };
+  }
+
+  async markDeleting(id: string) {
+    const result = await (await this.model()).updateOne({ _id: id }, { $set: { deleting: true } });
+    return !!result.matchedCount;
+  }
+
+  async deleteMarked(id: string) {
+    await (await this.model()).deleteOne({ _id: id, deleting: true });
   }
 
   private async model(): Promise<Model<UserRecord>> {

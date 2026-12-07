@@ -87,19 +87,19 @@ export class CommentsService {
   async remove(id: string, authorId: string) {
     const comment = await this.comments.find(id);
     if (!comment) return;
-    if (comment.authorId.toHexString() !== authorId) throw new DomainError('Forbidden');
+    if (comment.authorId?.toHexString() !== authorId) throw new DomainError('Forbidden');
     await this.comments.remove(comment);
   }
 
   private async owned(id: string, authorId: string) {
     const comment = await this.comments.find(id);
     if (!comment || comment.deleted) throw new DomainError('NotFound');
-    if (comment.authorId.toHexString() !== authorId) throw new DomainError('Forbidden');
+    if (comment.authorId?.toHexString() !== authorId) throw new DomainError('Forbidden');
     return comment;
   }
 
   private async view(comment: CommentRecord, viewer?: string) {
-    const authorId = comment.authorId.toHexString();
+    const authorId = comment.authorId?.toHexString() ?? '';
     const [{ avatarMediaId, ...author }, stats, images] = await Promise.all([
       this.comments.author(comment.authorId),
       this.comments.stats(comment._id, viewer),

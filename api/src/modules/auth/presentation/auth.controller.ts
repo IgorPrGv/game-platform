@@ -1,12 +1,13 @@
 import { Body, Controller, Get, Header, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import type { CookieOptions, Response } from 'express';
+import type { Response } from 'express';
 import { z } from 'zod';
 import type { SessionRequest } from '../../../shared/auth/roles.guard.js';
 import { RequireSession } from '../../../shared/auth/session.guard.js';
 import {
   SESSION_COOKIE,
+  sessionCookieOptions,
   SESSION_SECONDS,
   SessionTokens,
 } from '../../../shared/auth/session-tokens.js';
@@ -24,12 +25,6 @@ const loginBody = z.strictObject({
   login: z.string().min(1).max(254),
   password: z.string().min(1).max(72),
 });
-const cookieOptions: CookieOptions = {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'strict',
-  path: '/api',
-};
 
 @ApiTags('auth')
 @Controller()
@@ -91,7 +86,7 @@ export class AuthController {
   @Header('Cache-Control', 'no-store')
   @ApiContract({ access: 'session', status: 204, cookie: 'clear', implemented: true })
   logout(@Res({ passthrough: true }) response: Response) {
-    response.clearCookie(SESSION_COOKIE, cookieOptions);
+    response.clearCookie(SESSION_COOKIE, sessionCookieOptions);
   }
 
   @Get('auth/me')
@@ -128,6 +123,9 @@ export class AuthController {
     user: Awaited<ReturnType<AuthService['login']>>,
   ) {
     const token = await this.tokens.issue(user.id, user.roles);
-    response.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: SESSION_SECONDS * 1000 });
+    response.cookie(SESSION_COOKIE, token, {
+      ...sessionCookieOptions,
+      maxAge: SESSION_SECONDS * 1000,
+    });
   }
 }

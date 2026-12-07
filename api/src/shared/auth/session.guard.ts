@@ -5,10 +5,12 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { UserRepository } from '../../modules/auth/domain/user.js';
 import { Roles, type SessionRequest } from './roles.guard.js';
 import { SESSION_COOKIE, SessionTokens } from './session-tokens.js';
 
 export const OptionalSession = Reflector.createDecorator<boolean>();
+export const AllowDeletionRetry = Reflector.createDecorator<boolean>();
 export const RequireSession = Reflector.createDecorator<boolean>();
 
 @Injectable()
@@ -16,6 +18,7 @@ export class SessionGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly tokens: SessionTokens,
+    private readonly users: UserRepository,
   ) {}
 
   async canActivate(context: ExecutionContext) {
@@ -28,7 +31,10 @@ export class SessionGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<SessionRequest>();
     const cookie: unknown = request.cookies?.[SESSION_COOKIE];
-    const user = typeof cookie === 'string' ? await this.tokens.verify(cookie) : undefined;
+    const claims = typeof cookie === 'string' ? await this.tokens.verify(cookie) : undefined;
+    const deletion = this.reflector.getAllAndOverride(AllowDeletionRetry, targets);
+    const user =
+      claims && (deletion || (await this.users.findById(claims.id))) ? claims : undefined;
     if (!user && required) throw new UnauthorizedException();
 
     request.user = user;

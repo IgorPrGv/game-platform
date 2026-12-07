@@ -6,7 +6,7 @@ import { gameObjectId } from '../../games/infrastructure/mongo-games.repository.
 export interface CommentRecord {
   _id: mongo.ObjectId;
   itemKey: string;
-  authorId: mongo.ObjectId;
+  authorId?: mongo.ObjectId;
   parentId?: mongo.ObjectId | null;
   text: string;
   imageMediaIds: mongo.ObjectId[];
@@ -180,16 +180,34 @@ export class MongoCommentsRepository {
     await (await this.db()).collection('comment_likes').deleteMany({ commentId: comment._id });
   }
 
-  async author(id: mongo.ObjectId) {
+  async eraseAuthor(userId: string) {
+    const collection = await this.collection();
+    const authorId = new mongo.ObjectId(userId);
+    // Delete the account’s replies first so roots with only those replies can go away.
+    for (const parentId of [{ $ne: null }, null]) {
+      for await (const comment of collection.find({ authorId, parentId })) {
+        await this.remove(comment);
+        await collection.updateOne(
+          { _id: comment._id, authorId, deleted: true },
+          { $unset: { authorId: '' } },
+        );
+      }
+    }
+    await (await this.likes()).deleteMany({ userId: authorId });
+  }
+
+  async author(id?: mongo.ObjectId) {
     const db = await this.db();
-    const user = await db
-      .collection<{
-        _id: mongo.ObjectId;
-        username: string;
-        displayName: string;
-        avatarMediaId?: mongo.ObjectId;
-      }>('users')
-      .findOne({ _id: id }, { projection: { username: 1, displayName: 1, avatarMediaId: 1 } });
+    const user = id
+      ? await db
+          .collection<{
+            _id: mongo.ObjectId;
+            username: string;
+            displayName: string;
+            avatarMediaId?: mongo.ObjectId;
+          }>('users')
+          .findOne({ _id: id }, { projection: { username: 1, displayName: 1, avatarMediaId: 1 } })
+      : null;
     return {
       username: user?.username ?? 'deleted_user',
       displayName: user?.displayName ?? 'Conta excluída',

@@ -4,6 +4,7 @@ import {
   DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectVersionsCommand,
   S3Client,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
@@ -58,12 +59,52 @@ export class GameFiles implements OnApplicationShutdown {
   /** Apaga os objetos; no bucket versionado, as versões antigas expiram pela regra do ciclo de vida. */
   async remove(keys: string[]) {
     for (let start = 0; start < keys.length; start += 1000) {
-      await this.client.send(
+      const result = await this.client.send(
         new DeleteObjectsCommand({
           Bucket: this.config.s3Bucket,
           Delete: { Objects: keys.slice(start, start + 1000).map((Key) => ({ Key })), Quiet: true },
         }),
       );
+      if (result.Errors?.length) throw new Error('S3 object deletion was incomplete');
+    }
+  }
+
+  async purge(keys: string[]) {
+    const unique = [...new Set(keys)];
+    if (this.config.s3Endpoint) {
+      // The local Compose bucket is unversioned.
+      await this.remove(unique);
+      return;
+    }
+    for (const key of unique) {
+      const versions: { Key: string; VersionId: string }[] = [];
+      let keyMarker: string | undefined;
+      let versionMarker: string | undefined;
+      do {
+        const page = await this.client.send(
+          new ListObjectVersionsCommand({
+            Bucket: this.config.s3Bucket,
+            Prefix: key,
+            KeyMarker: keyMarker,
+            VersionIdMarker: versionMarker,
+          }),
+        );
+        for (const entry of [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])]) {
+          if (entry.Key === key && entry.VersionId)
+            versions.push({ Key: key, VersionId: entry.VersionId });
+        }
+        keyMarker = page.IsTruncated ? page.NextKeyMarker : undefined;
+        versionMarker = page.NextVersionIdMarker;
+      } while (keyMarker);
+      for (let start = 0; start < versions.length; start += 1000) {
+        const result = await this.client.send(
+          new DeleteObjectsCommand({
+            Bucket: this.config.s3Bucket,
+            Delete: { Objects: versions.slice(start, start + 1000), Quiet: true },
+          }),
+        );
+        if (result.Errors?.length) throw new Error('S3 version deletion was incomplete');
+      }
     }
   }
 

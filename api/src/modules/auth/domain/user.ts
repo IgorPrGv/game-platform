@@ -31,6 +31,8 @@ export abstract class UserRepository {
   abstract updateProfile(id: string, changes: ProfileChanges): Promise<User | null>;
   abstract enableDeveloper(id: string): Promise<User | null>;
   abstract findPublicByUsername(username: string): Promise<PublicUser | null>;
+  abstract markDeleting(id: string): Promise<boolean>;
+  abstract deleteMarked(id: string): Promise<void>;
   abstract findById(id: string): Promise<User | null>;
 }
 

@@ -1,10 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Patch, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ApiContract, contractStub } from '../../../shared/http/api-contract.js';
+import { ApiContract } from '../../../shared/http/api-contract.js';
 import * as s from '../../../shared/http/contract-schemas.js';
 
-import { RequireSession } from '../../../shared/auth/session.guard.js';
+import type { Response } from 'express';
+import { SESSION_COOKIE, sessionCookieOptions } from '../../../shared/auth/session-tokens.js';
+import { AccountDeletionService } from '../application/account-deletion.service.js';
+import { AllowDeletionRetry, RequireSession } from '../../../shared/auth/session.guard.js';
 import type { SessionRequest } from '../../../shared/auth/roles.guard.js';
 import { AuthService } from '../../auth/application/auth.service.js';
 
@@ -23,6 +26,7 @@ export class UsersController {
   constructor(
     private readonly auth: AuthService,
     private readonly users: UsersService,
+    private readonly deletion: AccountDeletionService,
   ) {}
 
   @Get('users/:username')
@@ -54,8 +58,15 @@ export class UsersController {
   }
 
   @Delete('me')
-  @ApiContract({ access: 'session', status: 204, cookie: 'clear' })
-  deleteAccount() {
-    return contractStub();
+  @HttpCode(204)
+  @RequireSession(true)
+  @AllowDeletionRetry(true)
+  @ApiContract({ access: 'session', status: 204, cookie: 'clear', implemented: true })
+  async deleteAccount(
+    @Req() request: SessionRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.deletion.erase(request.user!.id);
+    response.clearCookie(SESSION_COOKIE, sessionCookieOptions);
   }
 }

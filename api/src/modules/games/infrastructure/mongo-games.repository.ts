@@ -107,6 +107,10 @@ export class MongoGamesRepository {
     return _id ? (await this.collection()).findOne({ _id }) : null;
   }
 
+  async ownedByDeveloper(ownerId: string) {
+    return (await this.collection()).find({ devId: new mongo.ObjectId(ownerId) }).toArray();
+  }
+
   async publishedByDeveloper(ownerId: string) {
     return (await this.collection())
       .find({ devId: new mongo.ObjectId(ownerId), status: 'published' })
@@ -170,18 +174,22 @@ export class MongoGamesRepository {
    * Apaga o jogo e as mídias dele e marca o item como indisponível nas bibliotecas (a cópia do
    * título fica). Devolve as chaves para apagar no S3.
    */
-  async remove(game: Game) {
+  async remove(game: Game, retainMedia = false) {
     const db = await this.db();
-    const deleted = await (await this.collection()).deleteOne({ _id: game._id, devId: game.devId });
-    if (!deleted.deletedCount) throw new DomainError('NotFound');
+    const collection = await this.collection();
+    if (!retainMedia) {
+      const deleted = await collection.deleteOne({ _id: game._id, devId: game.devId });
+      if (!deleted.deletedCount) throw new DomainError('NotFound');
+    }
     const mediaCollection = db.collection<MediaInfo & { refId?: mongo.ObjectId }>('media');
     const ids = [...(game.coverMediaId ? [game.coverMediaId] : []), ...game.imageMediaIds];
     const filter = { $or: [{ refId: game._id }, { _id: { $in: ids } }] };
     const media = await mediaCollection.find(filter).toArray();
-    await mediaCollection.deleteMany(filter);
+    if (!retainMedia) await mediaCollection.deleteMany(filter);
     await db
       .collection('library')
       .updateMany({ itemKey: `game:${game._id.toHexString()}` }, { $set: { unavailable: true } });
+    if (retainMedia) await collection.deleteOne({ _id: game._id, devId: game.devId });
     return [...mediaKeys(media), ...game.versions.map((version) => version.fileKey)];
   }
 
