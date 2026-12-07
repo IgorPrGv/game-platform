@@ -2,7 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { mongo, Schema, type Model } from 'mongoose';
 import { DomainError } from '../../../shared/errors/domain-error.js';
 import { MongoConnection } from '../../../shared/mongo/mongo.module.js';
-import { UserRepository, type NewUser, type ProfileChanges, type User } from '../domain/user.js';
+import {
+  UserRepository,
+  type NewUser,
+  type ProfileChanges,
+  type PublicUser,
+  type User,
+} from '../domain/user.js';
 
 interface UserRecord extends NewUser {
   bio: string;
@@ -82,6 +88,34 @@ export class MongoUserRepository implements UserRepository {
       .lean()
       .exec();
     return record ? toUser(record) : null;
+  }
+
+  async enableDeveloper(id: string) {
+    const record = await (
+      await this.model()
+    )
+      .findByIdAndUpdate(id, { $addToSet: { roles: 'dev' } }, { returnDocument: 'after' })
+      .lean()
+      .exec();
+    return record ? toUser(record) : null;
+  }
+
+  async findPublicByUsername(username: string): Promise<PublicUser | null> {
+    const record = await (
+      await this.model()
+    )
+      .findOne({ username }, { username: 1, displayName: 1, bio: 1, avatarMediaId: 1, roles: 1 })
+      .lean()
+      .exec();
+    if (!record) return null;
+    return {
+      id: record._id.toHexString(),
+      username: record.username,
+      displayName: record.displayName,
+      bio: record.bio ?? '',
+      roles: record.roles,
+      avatarMediaId: record.avatarMediaId?.toHexString(),
+    };
   }
 
   private async model(): Promise<Model<UserRecord>> {

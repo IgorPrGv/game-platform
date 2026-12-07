@@ -107,6 +107,13 @@ export class MongoGamesRepository {
     return _id ? (await this.collection()).findOne({ _id }) : null;
   }
 
+  async publishedByDeveloper(ownerId: string) {
+    return (await this.collection())
+      .find({ devId: new mongo.ObjectId(ownerId), status: 'published' })
+      .sort({ publishedAt: -1, _id: -1 })
+      .toArray();
+  }
+
   async list(filters: mongo.Filter<Game>, page: number, pageSize: number, order: mongo.Sort) {
     const collection = await this.collection();
     const offset = (page - 1) * pageSize;

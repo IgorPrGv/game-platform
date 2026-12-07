@@ -8,6 +8,8 @@ import { RequireSession } from '../../../shared/auth/session.guard.js';
 import type { SessionRequest } from '../../../shared/auth/roles.guard.js';
 import { AuthService } from '../../auth/application/auth.service.js';
 
+import { UsersService } from '../application/users.service.js';
+
 const usernameParams = z.strictObject({ username: s.username });
 const updateProfileBody = z.strictObject({
   displayName: z.string().min(1).max(40).optional(),
@@ -18,12 +20,22 @@ const updateProfileBody = z.strictObject({
 @ApiTags('users')
 @Controller()
 export class UsersController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly users: UsersService,
+  ) {}
 
   @Get('users/:username')
-  @ApiContract({ access: 'public', response: s.publicProfile, errors: [400, 404] })
-  getPublicProfile(@Param({ schema: usernameParams }) _param: z.infer<typeof usernameParams>) {
-    return contractStub();
+  @ApiContract({
+    access: 'public',
+    response: s.publicProfile,
+    errors: [400, 404],
+    implemented: true,
+  })
+  getPublicProfile(
+    @Param({ schema: usernameParams }) { username }: z.infer<typeof usernameParams>,
+  ) {
+    return this.users.publicProfile(username);
   }
 
   @Patch('me')
